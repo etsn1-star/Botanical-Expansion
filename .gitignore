@@ -1,0 +1,16 @@
+# Compilação
+bin/
+obj/
+
+# IDEs
+.vs/
+.idea/
+
+# Arquivos temporários
+*.user
+*.suo
+*.cache
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

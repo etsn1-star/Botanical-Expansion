@@ -1,0 +1,9 @@
+{
+  "Name": "Botanical Expansion",
+  "Author": "Expedito",
+  "Version": "1.0.0",
+  "Description": "Uma expansão botânica que adiciona novas plantas e mecânicas ao Stardew Valley.",
+  "UniqueID": "Expedito.BotanicalExpansion",
+  "EntryDll": "BotanicalExpansion.dll",
+  "MinimumApiVersion": "4.5.2"
+}
