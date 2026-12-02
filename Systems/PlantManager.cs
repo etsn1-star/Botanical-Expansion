@@ -20,6 +20,8 @@ public class PlantManager
     private void RegisterPlants()
     {
         this.AddPlant(new CrimsonMandrake());
+        this.AddPlant(new MuddyRoot());
+        this.AddPlant(new Heteroflora());
     }
 
     private void AddPlant(BotanicalPlant plant)

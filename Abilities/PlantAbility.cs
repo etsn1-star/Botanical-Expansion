@@ -56,6 +56,37 @@ public abstract class PlantAbility
         return false;
     }
 
+
+    /// <summary>
+    /// Indica se a plantação chegou ao estágio final de crescimento (mesmo critério usado por DestructiveAura).
+    /// </summary>
+    protected bool IsMature(Crop crop)
+    {
+        return crop.currentPhase.Value >= crop.phaseDays.Count - 1;
+    }
+
+    /// <summary>
+    /// Planta uma nova instância de um cultivo em um HoeDirt vazio, no estágio inicial.
+    /// Valida: terra arada sem cultivo, sem objeto no tile e estação permitida.
+    /// </summary>
+    protected bool TryPlantNewCrop(GameLocation location, Vector2 tile, string seedId, IReadOnlyCollection<Season> allowedSeasons)
+    {
+        if (!this.TryGetHoeDirt(location, tile, out HoeDirt? dirt) || dirt == null || dirt.crop != null)
+            return false;
+
+        if (location.objects.ContainsKey(tile))
+            return false;
+
+        if (!location.SeedsIgnoreSeasonsHere() && !allowedSeasons.Contains(location.GetSeason()))
+            return false;
+
+        if (!dirt.canPlantThisSeedHere(seedId))
+            return false;
+
+        dirt.crop = new Crop(seedId, (int)tile.X, (int)tile.Y, location);
+        return true;
+    }
+
     /// <summary>
     /// Executa a habilidade quando o dia começa na posição onde esta planta está plantada.
     /// </summary>

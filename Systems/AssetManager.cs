@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley.GameData.Crops;
 using StardewValley.GameData.Objects;
+using StardewValley.GameData.Shops;
 
 public class AssetManager
 {
@@ -54,10 +55,11 @@ public class AssetManager
                         Description = plant.Harvest.Description,
                         Type = "Basic",
                         Category = -79,
-                        Edibility = -300,
+                        Edibility = plant.Harvest.Edibility,
                         Price = plant.Harvest.Price,
                         Texture = $"{modId}/{plant.Id}_objetos",
-                        SpriteIndex = plant.Harvest.SpriteIndex
+                        SpriteIndex = plant.Harvest.SpriteIndex,
+                    
                     };
                 }
             });
@@ -85,7 +87,29 @@ public class AssetManager
                 }
             });
         }
-        // 3. Carrega os arquivos PNG correspondentes por convenção de nome
+        // 3. Adiciona as sementes às lojas do jogo (ex.: Krobus = "ShadowShop")
+        else if (e.NameWithoutLocale.IsEquivalentTo("Data/Shops"))
+        {
+            e.Edit(asset =>
+            {
+                var lojas = asset.AsDictionary<string, ShopData>().Data;
+
+                foreach (BotanicalPlant plant in this.plantManager.Plants)
+                {
+                    string? shopId = plant.Seed.ShopId;
+                    if (shopId == null || !lojas.TryGetValue(shopId, out ShopData? loja))
+                        continue;
+
+                    loja.Items.Add(new ShopItemData
+                    {
+                        Id = $"{modId}_{plant.SeedId}",
+                        ItemId = $"(O){plant.SeedId}",
+                        Price = plant.Seed.Price
+                    });
+                }
+            });
+        }
+        // 4. Carrega os arquivos PNG correspondentes por convenção de nome
         else
         {
             foreach (BotanicalPlant plant in this.plantManager.Plants)

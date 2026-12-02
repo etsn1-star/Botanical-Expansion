@@ -18,6 +18,7 @@ public class CrimsonMandrake : BotanicalPlant
                 description: "Uma planta exótica infundida com sangue de serpentes das cavernas. Plante no outono, leva 7 dias para crescer. Não aproxime de espécies nativas.",
                 price: 250,
                 spriteIndex: 0
+            
             ),
 
             harvest: new HarvestData(
@@ -25,7 +26,8 @@ public class CrimsonMandrake : BotanicalPlant
                 displayName: "Raiz de Mandrágora Carmesim",
                 description: "Uma raiz pulsante de cor vermelho-sangue que emite um leve zumbido. Sua energia mágica é tão intensa que sufoca qualquer vida ao redor.",
                 price: 750,
-                spriteIndex: 1
+                spriteIndex: 1,
+                edibility: -150
             ),
 
             growth: new GrowthData(
