@@ -1,6 +1,7 @@
 namespace BotanicalExpansion.Abilities;
 
 using Microsoft.Xna.Framework;
+using StardewModdingAPI;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
@@ -91,6 +92,14 @@ public abstract class PlantAbility
     /// Executa a habilidade quando o dia começa na posição onde esta planta está plantada.
     /// </summary>
     public abstract void OnDayStarted(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop);
+
+    /// <summary>
+    /// Permite que uma habilidade registre eventos próprios do SMAPI (ex.: Player.Warped, renderização)
+    /// quando a lógica por cultivo de OnDayStarted/OnUpdateTicked não basta. Por padrão não faz nada.
+    /// </summary>
+    public virtual void RegisterEvents(IModHelper helper, IMonitor monitor)
+    {
+    }
     public virtual void OnUpdateTicked(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop)
 {
 }

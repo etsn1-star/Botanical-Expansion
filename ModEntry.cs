@@ -19,7 +19,7 @@ public class ModEntry : Mod
         this.eventManager = new EventManager(this.plantManager);
         this.consoleManager = new ConsoleManager(this.plantManager);
 
-        this.eventManager.RegisterEvents(helper);
+        this.eventManager.RegisterEvents(helper, this.Monitor);
         this.consoleManager.RegisterCommands(helper, this.Monitor);
     }
 }
