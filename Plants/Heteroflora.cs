@@ -27,10 +27,10 @@ seed: new SeedData(
                 id: "HeterofloraFruit",
                 displayName: "Heterofruta",
                 description: "Um fruto de origem tão incerta quanto a planta que o produziu. Sua aparência e propriedades mudam a cada colehita. Dizem que consumí-lo provoca efeitos imprevisíveis no organismo. Talvez seja melhor não descobrir quais",
-                price: Random.Shared.Next(50, 501),
+                price: 0,
                 
                 spriteIndex: 1,
-                edibility: Random.Shared.Next(-50, 201)
+                edibility: 1
             ),
 
                growth: new GrowthData(
@@ -44,6 +44,7 @@ seed: new SeedData(
 
 )
     {
+        this.Ability = new HeterofloraTransmutationAbility(this.SeedId);
         
     }
 

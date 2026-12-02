@@ -1,26 +1,25 @@
 namespace BotanicalExpansion;
 
-using StardewModdingAPI;
 using BotanicalExpansion.Systems;
+using StardewModdingAPI;
 
 public class ModEntry : Mod
 {
+    private PlantManager plantManager = null!;
+    private EventManager eventManager = null!;
+    private ConsoleManager consoleManager = null!;
+
+    private AssetManager assetManager = null!;
+
     public override void Entry(IModHelper helper)
     {
-        // Gerencia as plantas registradas
-        PlantManager plantManager = new PlantManager();
+        this.plantManager = new PlantManager();
+        this.assetManager = new AssetManager(helper, this.ModManifest, this.plantManager);
 
-        // Conecta os eventos do jogo às habilidades das plantas
-        plantManager.RegisterEvents(helper);
+        this.eventManager = new EventManager(this.plantManager);
+        this.consoleManager = new ConsoleManager(this.plantManager);
 
-        // Comando para acessar sementes via terminal
-        plantManager.RegisterSeedCommands(helper, this.Monitor);
-
-        // Gerencia os assets do mod
-        AssetManager assetManager = new AssetManager(
-            helper,
-            this.ModManifest,
-            plantManager
-        );
+        this.eventManager.RegisterEvents(helper);
+        this.consoleManager.RegisterCommands(helper, this.Monitor);
     }
 }
