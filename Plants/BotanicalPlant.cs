@@ -11,6 +11,7 @@ public abstract class BotanicalPlant
 
     public SeedData Seed { get; }
     public HarvestData Harvest { get; }
+    public IReadOnlyList<HarvestData> AdditionalHarvests { get; }
     public GrowthData Growth { get; }
 
     public string SeedId => this.Seed.Id;
@@ -23,7 +24,8 @@ public abstract class BotanicalPlant
         PlantCategory category,
         SeedData seed,
         HarvestData harvest,
-        GrowthData growth
+        GrowthData growth,
+        params HarvestData[] additionalHarvests
         )
     {
         this.Id = id;
@@ -31,6 +33,7 @@ public abstract class BotanicalPlant
         this.Seed = seed;
         this.Harvest = harvest;
         this.Growth = growth;
+        this.AdditionalHarvests = additionalHarvests;
 
     }
 }

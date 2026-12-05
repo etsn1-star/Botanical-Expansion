@@ -18,7 +18,7 @@ public class EventManager
         this.plantManager = plantManager;
     }
 
-    public void RegisterEvents(IModHelper helper, IMonitor monitor)
+    public void RegisterEvents(IModHelper helper, IMonitor monitor, string modId)
     {
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.DayEnding += this.OnDayEnding;
@@ -26,7 +26,10 @@ public class EventManager
 
         // Habilidades que precisam de eventos próprios registram-se aqui
         foreach (BotanicalPlant plant in this.plantManager.Plants)
+        {
+            plant.Ability?.ApplyPatches(helper, monitor, modId);
             plant.Ability?.RegisterEvents(helper, monitor);
+        }
     }
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)

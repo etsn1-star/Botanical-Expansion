@@ -1,6 +1,7 @@
 namespace BotanicalExpansion.Systems;
 
 using BotanicalExpansion.Plants;
+using BotanicalExpansion.Data;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -54,13 +55,30 @@ public class AssetManager
                         DisplayName = plant.Harvest.DisplayName,
                         Description = plant.Harvest.Description,
                         Type = "Basic",
-                        Category = -79,
+                        Category = plant.Harvest.Category,
                         Edibility = plant.Harvest.Edibility,
                         Price = plant.Harvest.Price,
                         Texture = $"{modId}/{plant.Id}_objetos",
                         SpriteIndex = plant.Harvest.SpriteIndex,
                     
                     };
+
+                    // Produtos adicionais (por exemplo, a flor noturna do Lótus-Lunar).
+                    foreach (HarvestData additionalHarvest in plant.AdditionalHarvests)
+                    {
+                        dados[additionalHarvest.Id] = new ObjectData
+                        {
+                            Name = additionalHarvest.Id,
+                            DisplayName = additionalHarvest.DisplayName,
+                            Description = additionalHarvest.Description,
+                            Type = "Basic",
+                            Category = additionalHarvest.Category,
+                            Edibility = additionalHarvest.Edibility,
+                            Price = additionalHarvest.Price,
+                            Texture = $"{modId}/{plant.Id}_objetos",
+                            SpriteIndex = additionalHarvest.SpriteIndex
+                        };
+                    }
                 }
             });
         }

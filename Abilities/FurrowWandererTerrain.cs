@@ -1,6 +1,7 @@
 
 namespace BotanicalExpansion.Abilities;
 
+using BotanicalExpansion.Systems;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Buildings;
@@ -146,6 +147,10 @@ internal static class FurrowWandererTerrain
             {
                 // Qualquer cultivo existente é protegido.
                 if (dirt.crop != null)
+                    return TileStatus.Blocked;
+
+                // A Peregrina não deve percorrer nem replantar sobre o solo reservado às plantas Aquatic.
+                if (AquaticSoilManager.IsAquaticSoil(dirt))
                     return TileStatus.Blocked;
 
                 return TileStatus.HoeDirt;

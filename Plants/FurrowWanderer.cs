@@ -14,7 +14,7 @@ public class FurrowWanderer : BotanicalPlant
 
             seed: new SeedData(
                 id: "WanderingSeed",
-                displayName: "Semente Errante",
+                displayName: "Semente de Peregrina do Sulco",
                 description: "Uma semente inquieta que parece estremecer quando colocada no solo. Leva 12 dias para amadurecer. Quando adulta, percorre a terra em uma direção imprevisível, quebrando pedras, removendo ervas daninhas e preparando o solo por onde passa.",
                 price: 300,
                 spriteIndex: 0

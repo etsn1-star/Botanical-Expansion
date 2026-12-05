@@ -18,6 +18,7 @@ public class PlantManager
         this.AddPlant(new CrimsonMandrake());
         this.AddPlant(new MuddyRoot());
         this.AddPlant(new Heteroflora());
+        this.AddPlant(new LunarLotus());
         this.AddPlant(new FurrowWanderer());
     }
 

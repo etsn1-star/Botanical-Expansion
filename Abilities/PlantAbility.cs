@@ -1,5 +1,6 @@
 namespace BotanicalExpansion.Abilities;
 
+using BotanicalExpansion.Systems;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
@@ -75,6 +76,10 @@ public abstract class PlantAbility
         if (!this.TryGetHoeDirt(location, tile, out HoeDirt? dirt) || dirt == null || dirt.crop != null)
             return false;
 
+        // Solo aquático é exclusivo de plantas Aquatic: não deve receber propagação de outras plantas.
+        if (AquaticSoilManager.IsAquaticSoil(dirt))
+            return false;
+
         if (location.objects.ContainsKey(tile))
             return false;
 
@@ -98,6 +103,14 @@ public abstract class PlantAbility
     /// quando a lógica por cultivo de OnDayStarted/OnUpdateTicked não basta. Por padrão não faz nada.
     /// </summary>
     public virtual void RegisterEvents(IModHelper helper, IMonitor monitor)
+    {
+    }
+
+    /// <summary>
+    /// Permite que uma habilidade instale patches Harmony específicos quando o mod inicia.
+    /// O padrão não faz nada; habilidades existentes não precisam ser alteradas.
+    /// </summary>
+    public virtual void ApplyPatches(IModHelper helper, IMonitor monitor, string modId)
     {
     }
     public virtual void OnUpdateTicked(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop)

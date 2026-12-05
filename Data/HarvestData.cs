@@ -6,7 +6,8 @@ public class HarvestData
     public string Description { get; }
     public int Price { get; }
     public int SpriteIndex { get; }
-    public int Edibility {get;}
+    public int Edibility { get; }
+    public int Category { get; }
 
     public HarvestData(
         string id,
@@ -14,7 +15,8 @@ public class HarvestData
         string description,
         int price,
         int spriteIndex,
-        int edibility)
+        int edibility,
+        int category = -79)
     {
         Id = id;
         DisplayName = displayName;
@@ -22,5 +24,6 @@ public class HarvestData
         Price = price;
         SpriteIndex = spriteIndex;
         Edibility = edibility;
+        Category = category;
     }
 }

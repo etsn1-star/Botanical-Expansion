@@ -5,7 +5,6 @@ public enum PlantCategory
     corrupt = 1,
     Mystic = 2,
     Toxic = 3,
-
     Default = 4
 
 }

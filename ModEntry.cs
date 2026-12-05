@@ -10,6 +10,7 @@ public class ModEntry : Mod
     private ConsoleManager consoleManager = null!;
 
     private AssetManager assetManager = null!;
+    private AquaticSoilManager aquaticSoilManager = null!;
 
     public override void Entry(IModHelper helper)
     {
@@ -18,8 +19,10 @@ public class ModEntry : Mod
 
         this.eventManager = new EventManager(this.plantManager);
         this.consoleManager = new ConsoleManager(this.plantManager);
+        this.aquaticSoilManager = new AquaticSoilManager(this.plantManager);
 
-        this.eventManager.RegisterEvents(helper, this.Monitor);
+        this.eventManager.RegisterEvents(helper, this.Monitor, this.ModManifest.UniqueID);
         this.consoleManager.RegisterCommands(helper, this.Monitor);
+        this.aquaticSoilManager.RegisterEvents(helper, this.Monitor, this.ModManifest.UniqueID);
     }
 }
