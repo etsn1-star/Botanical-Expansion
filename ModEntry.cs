@@ -1,6 +1,9 @@
+
 namespace BotanicalExpansion;
 
+using BotanicalExpansion.Abilities;
 using BotanicalExpansion.EnvironmentalEffects;
+using BotanicalExpansion.Plants;
 using BotanicalExpansion.Systems;
 using StardewModdingAPI;
 
@@ -15,20 +18,67 @@ public class ModEntry : Mod
     private AquaticSoilManager aquaticSoilManager = null!;
     private EnvironmentalEffectManager environmentalEffectManager = null!;
 
+    private HeterofloraShippingManager heterofloraShippingManager = null!;
+    private HeterofloraConsumptionManager heterofloraConsumptionManager = null!;
+
     public override void Entry(IModHelper helper)
     {
+        // Gerenciamento central das plantas
         this.plantManager = new PlantManager();
+
+        // Gerenciadores principais
         this.bigCraftableManager = new BigCraftableManager();
-        this.assetManager = new AssetManager(helper, this.ModManifest, this.plantManager, this.bigCraftableManager);
+
+        this.assetManager = new AssetManager(
+            helper,
+            this.ModManifest,
+            this.plantManager,
+            this.bigCraftableManager
+        );
 
         this.eventManager = new EventManager(this.plantManager);
         this.consoleManager = new ConsoleManager(this.plantManager);
         this.aquaticSoilManager = new AquaticSoilManager(this.plantManager);
-        this.environmentalEffectManager = new EnvironmentalEffectManager(this.plantManager, this.bigCraftableManager);
 
-        this.eventManager.RegisterEvents(helper, this.Monitor, this.ModManifest.UniqueID);
+        this.environmentalEffectManager = new EnvironmentalEffectManager(
+            this.plantManager,
+            this.bigCraftableManager
+        );
+
+        // Gerenciadores específicos da Heteroflora
+        if (this.plantManager.TryGetPlant(
+            "HeterofloraSeeds",
+            out BotanicalPlant? plant)
+            && plant?.Ability is HeterofloraTransmutationAbility ability)
+        {
+            this.heterofloraConsumptionManager =
+                new HeterofloraConsumptionManager(ability);
+        }
+
+        this.heterofloraShippingManager = new HeterofloraShippingManager();
+
+        // Registro dos eventos e comandos
+        this.eventManager.RegisterEvents(
+            helper,
+            this.Monitor,
+            this.ModManifest.UniqueID
+        );
+
         this.consoleManager.RegisterCommands(helper, this.Monitor);
-        this.aquaticSoilManager.RegisterEvents(helper, this.Monitor, this.ModManifest.UniqueID);
-        this.environmentalEffectManager.RegisterEvents(helper, this.Monitor);
+
+        this.aquaticSoilManager.RegisterEvents(
+            helper,
+            this.Monitor,
+            this.ModManifest.UniqueID
+        );
+
+        this.environmentalEffectManager.RegisterEvents(
+            helper,
+            this.Monitor
+        );
+
+        this.heterofloraShippingManager.RegisterEvents(helper);
+
+        this.heterofloraConsumptionManager?.RegisterEvents(helper);
     }
 }
