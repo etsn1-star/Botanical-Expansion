@@ -3,6 +3,7 @@ namespace BotanicalExpansion.Plants;
 using BotanicalExpansion.Abilities;
 using BotanicalExpansion.Categories;
 using BotanicalExpansion.Data;
+using BotanicalExpansion.Traits;
 using StardewValley;
 
 public class LunarLotus : BotanicalPlant
@@ -35,8 +36,10 @@ public class LunarLotus : BotanicalPlant
 
             growth: new GrowthData(
                 seasons: new List<Season> { Season.Summer },
-                // Cinco fases somando oito dias; as colunas 6 e 7 são reservadas
-                // pelo spritesheet para a planta madura e o período de rebrota.
+                // Cinco fases somando oito dias. Pela convenção do jogo, a fase N usa a coluna N+1
+                // do spritesheet (fases 0 e 1 usam as colunas 0/1): a planta madura é a coluna 6
+                // e a coluna 7 é o quadro vanilla de "rebrota", que o mod substitui por
+                // LunarLotus_rebrota.png (ver LunarLotusPatches).
                 daysInPhase: new List<int> { 1, 1, 2, 2, 2 },
                 regrowDays: 4,
                 spriteIndex: 0
@@ -57,6 +60,7 @@ public class LunarLotus : BotanicalPlant
             }
         )
     {
-        this.Ability = new LunarLotusAbility(this.SeedId);
+        this.Traits = PlantTrait.Nocturnal;
+        this.Ability = new LunarLotusAbility(this.SeedId, this.Growth.RegrowDays);
     }
 }

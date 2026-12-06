@@ -4,7 +4,9 @@ using BotanicalExpansion.Plants;
 
 public class PlantManager
 {
-    public List<BotanicalPlant> Plants { get; } = new();
+   private readonly List<BotanicalPlant> plants = new();
+
+public IReadOnlyList<BotanicalPlant> Plants => this.plants;
 
     private readonly Dictionary<string, BotanicalPlant> plantsBySeedId = new();
 
@@ -22,11 +24,27 @@ public class PlantManager
         this.AddPlant(new FurrowWanderer());
     }
 
-    private void AddPlant(BotanicalPlant plant)
+   private void AddPlant(BotanicalPlant plant)
+{
+    ArgumentNullException.ThrowIfNull(plant);
+
+    if (this.plantsBySeedId.ContainsKey(plant.SeedId))
     {
-        this.Plants.Add(plant);
-        this.plantsBySeedId[plant.SeedId] = plant;
+        throw new InvalidOperationException(
+            $"Já existe uma planta registrada com o ID de semente '{plant.SeedId}'."
+        );
     }
+
+    if (this.plants.Any(existing => existing.Id == plant.Id))
+    {
+        throw new InvalidOperationException(
+            $"Já existe uma planta registrada com o ID '{plant.Id}'."
+        );
+    }
+
+    this.plants.Add(plant);
+    this.plantsBySeedId.Add(plant.SeedId, plant);
+}
 
     public bool TryGetPlant(string seedId, out BotanicalPlant? plant)
     {

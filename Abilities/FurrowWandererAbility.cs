@@ -61,6 +61,7 @@ public class FurrowWandererAbility : PlantAbility
         {
             this.Location = location;
             this.Tile = tile;
+             this.OriginTile = tile;
             this.Pixel = tile * TileSize;
             this.DayStamp = dayStamp;
 
@@ -100,6 +101,8 @@ public class FurrowWandererAbility : PlantAbility
         public int Steps { get; set; }
 
         public AnimationState Animation { get; } = new();
+
+        public Vector2 OriginTile { get; }
     }
 
     private readonly string seedId;
@@ -206,11 +209,12 @@ public class FurrowWandererAbility : PlantAbility
     }
 
     private void HandleReturnedToTitle(
-        object? sender,
-        ReturnedToTitleEventArgs e)
-    {
-        this.active.Clear();
-    }
+    object? sender,
+    ReturnedToTitleEventArgs e)
+{
+    this.FinishAll("retorno ao título");
+    this.active.Clear();
+}
 
     private void HandleRenderedWorld(
         object? sender,
@@ -362,7 +366,8 @@ public class FurrowWandererAbility : PlantAbility
     {
         List<Vector2> candidates = new()
         {
-            wanderer.Tile
+            wanderer.Tile,
+             wanderer.OriginTile
         };
 
         for (int i = wanderer.Trail.Count - 1; i >= 0; i--)

@@ -90,8 +90,8 @@ internal static class AquaticSoilPatches
             return true;
         }
 
-        // GetPlacementGrabTile é o mesmo alvo usado pelo próprio método vanilla.
-        Vector2 tile = Game1.GetPlacementGrabTile();
+        // Mesmo tile-alvo usado pelo clique de plantio (AquaticSoilManager.GetTargetTile).
+        Vector2 tile = AquaticSoilManager.GetTargetTile();
         bool canPlant = AquaticSoilManager.CanPlantAquaticAt(__1, tile, plant);
 
         // Reutiliza o indicador original: retângulo verde (194,388) ou vermelho (210,388).

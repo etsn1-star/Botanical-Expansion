@@ -86,22 +86,41 @@ public class AquaticSoilManager
     /// </summary>
     public static bool CanPlantAquaticAt(GameLocation location, Vector2 tile, BotanicalPlant plant)
     {
+        return GetPlantingBlocker(location, tile, plant) == null;
+    }
+
+    /// <summary>
+    /// Tile-alvo do plantio. O clique e a prévia verde/vermelha usam o mesmo tile
+    /// (o que o próprio jogo usa para posicionar sementes), para que nunca divirjam.
+    /// </summary>
+    public static Vector2 GetTargetTile()
+    {
+        return Game1.GetPlacementGrabTile();
+    }
+
+    /// <summary>
+    /// Motivo pelo qual a semente aquática não pode ser plantada no tile, ou null se pode.
+    /// É a única fonte de verdade: CanPlantAquaticAt e o comando de diagnóstico a usam.
+    /// </summary>
+    public static string? GetPlantingBlocker(GameLocation location, Vector2 tile, BotanicalPlant plant)
+    {
         if (!IsFreshwaterTile(location, tile))
-            return false;
+            return "o tile não é água doce plantável (fora do mapa, mar, ou sem a propriedade Water)";
 
         if (!location.SeedsIgnoreSeasonsHere() && !plant.Growth.Seasons.Contains(location.GetSeason()))
-            return false;
+            return "estação incorreta para esta semente";
 
         if (location.objects.ContainsKey(tile))
-            return false;
+            return "há um objeto no tile";
 
         if (location.terrainFeatures.TryGetValue(tile, out TerrainFeature? feature))
         {
             // Só reutiliza um solo aquático vazio criado pelo próprio mod.
-            return feature is HoeDirt dirt && IsAquaticSoil(dirt) && dirt.crop == null;
+            if (!(feature is HoeDirt dirt && IsAquaticSoil(dirt) && dirt.crop == null))
+                return "há uma feição de terreno no tile";
         }
 
-        return true;
+        return null;
     }
 
     private static bool HasWater(GameLocation location, Vector2 tile)
@@ -109,17 +128,46 @@ public class AquaticSoilManager
         int x = (int)tile.X;
         int y = (int)tile.Y;
 
-        if (location.doesTileHaveProperty(x, y, "Water", "Back") == null)
+        // "Water" na camada Back é o critério do jogo (pesca, encher regador etc.);
+        // isWaterTile é a consulta em cache que o próprio jogo faz sobre a mesma propriedade.
+        if (location.doesTileHaveProperty(x, y, "Water", "Back") == null && !location.isWaterTile(x, y))
             return false;
 
         // Algo desenhado na camada Buildings sobre a água (pontes, píeres, construções) não é água livre.
+        // Quem decide se esse tile ainda é água aberta é o próprio jogo (isOpenWater, usado na pesca),
+        // pois alguns mapas têm tiles de água marcados na camada Buildings.
         Layer? buildings = location.map?.GetLayer("Buildings");
         if (buildings != null
             && x >= 0 && y >= 0 && x < buildings.LayerWidth && y < buildings.LayerHeight
             && buildings.Tiles[x, y] != null)
-            return false;
+            return location.isOpenWater(x, y);
 
         return true;
+    }
+
+    /// <summary>Descreve por que um tile é (ou não) aceito. Usado pelo comando botanical_water.</summary>
+    public static IEnumerable<string> DescribeTile(GameLocation location, Vector2 tile, BotanicalPlant plant)
+    {
+        int x = (int)tile.X;
+        int y = (int)tile.Y;
+        Layer? buildings = location.map?.GetLayer("Buildings");
+        bool inLayer = buildings != null && x >= 0 && y >= 0 && x < buildings.LayerWidth && y < buildings.LayerHeight;
+        string buildingsTile = inLayer && buildings!.Tiles[x, y] != null
+            ? $"sim (índice {buildings.Tiles[x, y].TileIndex})"
+            : "não";
+        string feature = location.terrainFeatures.TryGetValue(tile, out TerrainFeature? f) ? f.GetType().Name : "nenhuma";
+
+        yield return $"Local: {location.NameOrUniqueName} ({location.GetType().Name}), tile {x},{y}";
+        yield return $"IsOutdoors={location.IsOutdoors}, isTileOnMap={location.isTileOnMap(tile)}, salgado={SaltwaterLocations.Contains(location.Name) || location is Beach}";
+        yield return $"Back Water={location.doesTileHaveProperty(x, y, "Water", "Back") ?? "(nenhum)"}, isWaterTile={location.isWaterTile(x, y)}, isOpenWater={location.isOpenWater(x, y)}";
+        yield return $"Buildings: tile={buildingsTile}, Passable={location.doesTileHaveProperty(x, y, "Passable", "Buildings") ?? "(nenhum)"}";
+        yield return $"Edifício pescável (Fish Pond)={location.isTileBuildingFishable(x, y)}, IsFreshwaterTile={IsFreshwaterTile(location, tile)}";
+        yield return $"Objeto no tile={location.objects.ContainsKey(tile)}, feição de terreno={feature}";
+
+        string? blocker = GetPlantingBlocker(location, tile, plant);
+        yield return blocker == null
+            ? "RESULTADO: plantio permitido (indicador verde)"
+            : $"RESULTADO: bloqueado — {blocker}";
     }
 
     // ------------------------------------------------------------------
@@ -139,7 +187,12 @@ public class AquaticSoilManager
             return;
 
         GameLocation location = Game1.currentLocation;
+        // Tile do clique, exatamente como a versão em que o plantio nos rios funcionava.
+        // (O tile da prévia vem de GetPlacementGrabTile; se divergirem, o log avisa.)
         Vector2 tile = e.Cursor.GrabTile;
+        Vector2 previewTile = GetTargetTile();
+        if (previewTile != tile)
+            this.monitor?.Log($"[AquaticSoil] Tile do clique {tile} difere do tile da prévia {previewTile}.", LogLevel.Debug);
 
         location.terrainFeatures.TryGetValue(tile, out TerrainFeature? feature);
         HoeDirt? dirt = feature as HoeDirt;
@@ -224,18 +277,43 @@ public class AquaticSoilManager
             return;
         }
 
+        bool createdDirt = false;
         if (!location.terrainFeatures.TryGetValue(tile, out TerrainFeature? existing) || existing is not HoeDirt)
+        {
             location.makeHoeDirt(tile, true);
+            createdDirt = true;
+        }
 
         if (!location.terrainFeatures.TryGetValue(tile, out TerrainFeature? feature) || feature is not HoeDirt dirt)
         {
-            this.monitor?.Log($"[AquaticSoil] Não foi possível criar o solo aquático em {tile}.", LogLevel.Warn);
+            this.monitor?.Log($"[AquaticSoil] Não foi possível criar o solo aquático em {tile}; semente não consumida.", LogLevel.Warn);
             return;
         }
 
-        dirt.modData[SoilFlagKey] = "1";
-        dirt.state.Value = HoeDirt.watered;
-        dirt.crop = new Crop(plant.SeedId, (int)tile.X, (int)tile.Y, location);
+        try
+        {
+            dirt.modData[SoilFlagKey] = "1";
+            dirt.state.Value = HoeDirt.watered;
+            dirt.crop = new Crop(plant.SeedId, (int)tile.X, (int)tile.Y, location);
+        }
+        catch (Exception ex)
+        {
+            this.monitor?.Log($"[AquaticSoil] Falha ao criar a planta em {tile}: {ex}", LogLevel.Error);
+        }
+
+        // A semente só é consumida se a planta realmente está no tile.
+        bool planted = location.terrainFeatures.TryGetValue(tile, out TerrainFeature? check)
+            && check is HoeDirt checkedDirt
+            && checkedDirt.crop != null
+            && checkedDirt.crop.netSeedIndex.Value == plant.SeedId;
+
+        if (!planted)
+        {
+            if (createdDirt)
+                location.terrainFeatures.Remove(tile);
+            this.monitor?.Log($"[AquaticSoil] A planta não foi inserida em {location.NameOrUniqueName} {tile}; semente não consumida.", LogLevel.Warn);
+            return;
+        }
 
         Game1.player.reduceActiveItemByOne();
         location.playSound("dirtyHit");

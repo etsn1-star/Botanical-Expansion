@@ -6,8 +6,10 @@ using StardewValley.TerrainFeatures;
 
 public class DestructiveAura : PlantAbility
 {
-    private readonly string mandrakeSeedId;
-private int mistSpawnCounter = 0;
+   private const string MistCounterKey =
+    "BotanicalExpansion.MandrakeMistCounter";
+
+private readonly string mandrakeSeedId;
     public DestructiveAura(string mandrakeSeedId)
     {
         this.mandrakeSeedId = mandrakeSeedId;
@@ -41,26 +43,41 @@ private int mistSpawnCounter = 0;
         }
     }
 
-    public override void OnUpdateTicked(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop)
+   public override void OnUpdateTicked(
+    GameLocation location,
+    Vector2 tile,
+    HoeDirt dirt,
+    Crop crop)
 {
-    // Só exibe a névoa depois que a planta estiver madura
-    if (crop.currentPhase.Value < crop.phaseDays.Count - 1)
+    if (!this.IsMature(crop))
+    {
+        dirt.modData.Remove(MistCounterKey);
         return;
+    }
 
-    // Controla a frequência de criação das partículas
-    mistSpawnCounter++;
+    int counter = 0;
 
-    if (mistSpawnCounter < 18)
+    if (dirt.modData.TryGetValue(MistCounterKey, out string? value))
+        int.TryParse(value, out counter);
+
+    counter++;
+
+    if (counter < 18)
+    {
+        dirt.modData[MistCounterKey] = counter.ToString();
         return;
+    }
 
-    mistSpawnCounter = 0;
+    dirt.modData.Remove(MistCounterKey);
 
-    foreach (Vector2 neighborTile in this.GetSurroundingTiles(tile, radius: 1, includeCenter: false))
+    foreach (Vector2 neighborTile in this.GetSurroundingTiles(
+        tile,
+        radius: 1,
+        includeCenter: false))
     {
         this.SpawnCrimsonMist(location, neighborTile);
     }
 }
-
    
 private void SpawnCrimsonMist(GameLocation location, Vector2 tile)
 {
