@@ -16,7 +16,7 @@ public sealed class ResidenceDefinition
     /// <summary>Arquivo .tmx do interior dentro do mod.</summary>
     public string InteriorMapFile { get; init; } = "";
 
-    /// <summary>Arquivo .tmx do exterior (somente camadas Buildings/Front) dentro do mod.</summary>
+    /// <summary>Arquivo .tmx do exterior (camadas Back, Buildings e Front) dentro do mod.</summary>
     public string ExteriorMapFile { get; init; } = "";
 
     /// <summary>Tamanho do exterior, em tiles.</summary>

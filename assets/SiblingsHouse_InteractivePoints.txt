@@ -1,0 +1,110 @@
+BOTANICAL EXPANSION — PONTOS PARA INTERAÇÕES FUTURAS
+Mapa: SiblingsHouse_interior.tmx (25 x 25 tiles; origem no canto superior esquerdo; coordenadas em tiles)
+As interações ainda não foram implementadas. As posições abaixo correspondem às camadas reais do TMX reconstruído.
+
+OBJETOS BOTÂNICOS PERSONALIZADOS (cada sprite ocupa 1 x 1 tile)
+
+Objeto: Estante de sementes e pacotes
+Cômodo: Despensa botânica (alcova superior esquerda)
+Coordenada: (2, 3)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Frasco de conservação
+Cômodo: Despensa botânica
+Coordenada: (3, 3)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Fileira de frascos de amostras
+Cômodo: Despensa botânica
+Coordenada: (6, 3)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Terrário de Silas
+Cômodo: Quarto de Silas (ala superior direita)
+Coordenada: (22, 4)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Planta pendente
+Cômodo: Quarto de Silas
+Coordenada: (23, 5)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Feixe de folhas catalogadas
+Cômodo: Sala compartilhada
+Coordenada: (2, 13)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Quadro de espécime botânico
+Cômodo: Sala compartilhada
+Coordenada: (8, 14)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Pacotes de sementes raras
+Cômodo: Quarto de Selene (ala inferior central)
+Coordenada: (10, 21)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Lanterna de esporo
+Cômodo: Quarto de Selene
+Coordenada: (11, 22)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Cesta de sementes
+Cômodo: Pequena loja (ala inferior esquerda)
+Coordenada: (2, 19)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Expositor de pacotes botânicos
+Cômodo: Pequena loja
+Coordenada: (4, 19)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Terrário de experimentação
+Cômodo: Oficina botânica (ala direita, piso verde)
+Coordenada: (16, 14)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Amostra de raízes preservadas
+Cômodo: Oficina botânica
+Coordenada: (18, 14)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Broto lunar
+Cômodo: Oficina botânica
+Coordenada: (21, 13)
+Dimensões: 1 x 1 tile
+Camada: Buildings
+
+Objeto: Vinha decorativa sobre a oficina
+Cômodo: Oficina botânica
+Coordenada: (20, 16)
+Dimensões: 1 x 1 tile
+Camada: Front
+
+Objeto: Planta rasteira da oficina
+Cômodo: Oficina botânica
+Coordenada: (22, 15)
+Dimensões: 1 x 1 tile
+Camada: Front
+
+EXPOSIÇÃO COMERCIAL IMPORTADA DOS RECURSOS DE REFERÊNCIA
+- Prateleira superior: região x=3..6, y=15; camada Buildings.
+- Expositores verticais de produtos: região x=1, y=16..21; camadas Buildings e Front.
+- Pequenos expositores inferiores: regiões x=3..4, y=19..20; camadas Buildings e Front.
+
+SAÍDA DO INTERIOR
+- Tile de warp de saída: (4, 24), camada de mapa Warp (propriedade do mapa; não é um sprite de decoração).
+- Tile de chegada ao entrar: (4, 23).
