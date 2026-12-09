@@ -49,7 +49,7 @@ public class EventManager
                     || dirt.crop.dead.Value)
                     continue;
 
-                string seedId = dirt.crop.netSeedIndex.Value;
+                string? seedId = dirt.crop.netSeedIndex.Value;
 
                 if (this.plantManager.TryGetPlant(
                     seedId, out BotanicalPlant? plant)
@@ -88,7 +88,7 @@ public class EventManager
                 || dirt.crop.dead.Value)
                 continue;
 
-            string seedId = dirt.crop.netSeedIndex.Value;
+            string? seedId = dirt.crop.netSeedIndex.Value;
 
             if (this.plantManager.TryGetPlant(
                 seedId, out BotanicalPlant? plant)

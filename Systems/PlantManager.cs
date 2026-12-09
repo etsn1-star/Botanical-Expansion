@@ -46,8 +46,14 @@ public IReadOnlyList<BotanicalPlant> Plants => this.plants;
     this.plantsBySeedId.Add(plant.SeedId, plant);
 }
 
-    public bool TryGetPlant(string seedId, out BotanicalPlant? plant)
+    public bool TryGetPlant(string? seedId, out BotanicalPlant? plant)
     {
+        if (string.IsNullOrWhiteSpace(seedId))
+        {
+            plant = null;
+            return false;
+        }
+
         return this.plantsBySeedId.TryGetValue(seedId, out plant);
     }
 }

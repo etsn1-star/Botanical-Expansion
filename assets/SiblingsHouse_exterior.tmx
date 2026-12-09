@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="6" height="5" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="1">
+ <tileset firstgid="1" name="SiblingsHouse_exterior" tilewidth="16" tileheight="16" tilecount="30" columns="6">
+  <image source="SiblingsHouse_exterior.png" width="96" height="80"/>
+ </tileset>
+ <layer id="1" name="Back" width="6" height="5">
+  <data encoding="csv">
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="2" name="Buildings" width="6" height="5">
+  <data encoding="csv">
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+13,14,15,16,17,18,
+19,20,21,22,23,24,
+25,26,27,28,29,30
+</data>
+ </layer>
+ <layer id="3" name="Front" width="6" height="5">
+  <data encoding="csv">
+0,2,3,4,5,6,
+7,8,9,10,11,12,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0
+</data>
+ </layer>
+ <layer id="4" name="AlwaysFront" width="6" height="5">
+  <data encoding="csv">
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0,
+0,0,0,0,0,0
+</data>
+ </layer>
+</map>

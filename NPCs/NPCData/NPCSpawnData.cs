@@ -1,4 +1,7 @@
 namespace BotanicalExpansion.NPCData;
+
+using Microsoft.Xna.Framework;
+
 public sealed class NPCSpawnData
 {
     public string Location { get; }

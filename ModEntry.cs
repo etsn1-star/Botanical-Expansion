@@ -3,6 +3,8 @@ namespace BotanicalExpansion;
 
 using BotanicalExpansion.Abilities;
 using BotanicalExpansion.EnvironmentalEffects;
+using BotanicalExpansion.NPCs.Storyline;
+using BotanicalExpansion.NPCs.Systems;
 using BotanicalExpansion.Plants;
 using BotanicalExpansion.Systems;
 using StardewModdingAPI;
@@ -17,6 +19,11 @@ public class ModEntry : Mod
     private BigCraftableManager bigCraftableManager = null!;
     private AquaticSoilManager aquaticSoilManager = null!;
     private EnvironmentalEffectManager environmentalEffectManager = null!;
+
+    private NPCManager npcManager = null!;
+    private SiblingsStorylineManager siblingsStorylineManager = null!;
+    private NPCAssetManager npcAssetManager = null!;
+    private NPCResidenceManager npcResidenceManager = null!;
 
     private HeterofloraShippingManager heterofloraShippingManager = null!;
     private HeterofloraConsumptionManager heterofloraConsumptionManager = null!;
@@ -44,6 +51,12 @@ public class ModEntry : Mod
             this.plantManager,
             this.bigCraftableManager
         );
+
+        // NPCs: registro, narrativa de desbloqueio, assets e residências (os gerenciadores se registram sozinhos nos eventos)
+        this.npcManager = new NPCManager();
+        this.siblingsStorylineManager = new SiblingsStorylineManager(helper, this.Monitor, this.npcManager);
+        this.npcAssetManager = new NPCAssetManager(helper, this.Monitor, this.npcManager, this.siblingsStorylineManager);
+        this.npcResidenceManager = new NPCResidenceManager(helper, this.Monitor, this.npcManager, this.siblingsStorylineManager);
 
         // Gerenciadores específicos da Heteroflora
         if (this.plantManager.TryGetPlant(
@@ -80,5 +93,8 @@ public class ModEntry : Mod
         this.heterofloraShippingManager.RegisterEvents(helper);
 
         this.heterofloraConsumptionManager?.RegisterEvents(helper);
+
+      
+
     }
 }

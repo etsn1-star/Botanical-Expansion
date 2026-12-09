@@ -1,6 +1,10 @@
-namespace BotanicalExpansion.NPCs.Characters.BrotherOne;
+namespace BotanicalExpansion.NPCs.Characters;
 
+using BotanicalExpansion.NPCData;
 using BotanicalExpansion.NPCs.Definitions;
+using BotanicalExpansion.NPCs.Residences;
+using BotanicalExpansion.NPCs.Storyline;
+using BotanicalExpansion.Plants;
 using Microsoft.Xna.Framework;
 using StardewValley;
 
@@ -8,24 +12,25 @@ public class Brother : BotanicalNPC
 {
     public const string NpcId = "BotanicalBrother";
 
-    public BrotherOne()
+    public Brother()
         : base(
             id: NpcId,
             definition: new NPCDefinition(
                 identity: new NPCIdentityData(
-                    displayName: "", // TODO: Nome de exibição do irmão
+                    displayName: "Irmão", // TODO: Nome de exibição definitivo do irmão
                     gender: Gender.Male,
-                    birthSeason: Season.Spring, // TODO: Estação de nascimento
-                    birthDay: 1, // TODO: Dia de nascimento (1 a 28)
-                    canBeRomanced: false // TODO: true se puder ser namorado/casado
+                    canBeRomanced: true,
+                    birthdayRule: NPCBirthdayRule.OnUnlock // aniversário = dia em que surgiu no mundo
                 ),
                 spawn: new NPCSpawnData(
-                    location: "", // TODO: Nome da localização inicial (ex.: "Town", "Forest")
-                    tile: new Point(0, 0), // TODO: Coordenada (X, Y) do tile inicial
-                    direction: "down" // TODO: Direção inicial ("up", "down", "left", "right")
+                    location: SiblingsHouse.LocationName,
+                    tile: new Point(4, 6), // atrás do balcão da futura loja
+                    direction: "down"
                 ),
+                content: new NPCContentData(folder: "Brother"),
+                unlock: new NPCUnlockData(SiblingsStorylineManager.UnlockQuery),
                 gifts: new NPCGiftData(
-                    love: $"(O)595 (O)340 (O)394 (O)238 {LunarLotus.FlowerItemId} (O)414", // TODO: IDs de itens amados (separados por espaço)
+                    love: $"(O)595 (O)340 (O)394 (O)238 {LunarLotus.FlowerItemId} (O)414", // TODO: revisar presentes
                     like: "", // TODO: IDs de itens gostados
                     dislike: "", // TODO: IDs de itens não gostados
                     hate: "", // TODO: IDs de itens odiados
@@ -34,6 +39,6 @@ public class Brother : BotanicalNPC
             )
         )
     {
-        // TODO: Inicializar particularidades exclusivas do BrotherOne (se houver)
+        // TODO: Inicializar particularidades exclusivas do irmão (se houver)
     }
 }
