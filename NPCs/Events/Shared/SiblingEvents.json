@@ -1,0 +1,7 @@
+{
+  "WizardHouse": {
+    "Expedito.BotanicalExpansion_WizardSeedScene/HostMail Expedito.BotanicalExpansion_WizardLetter1/IsHost/!SawEvent Expedito.BotanicalExpansion_WizardSeedScene": "none/8 20/farmer 8 24 0 Wizard 10 15 2/skippable/speed farmer -1/move farmer 0 -4 0/faceDirection farmer 3/faceDirection farmer 1/faceDirection farmer 0/faceDirection farmer 2/emote farmer 8/pause 700/emote Wizard 16/pause 700/speak Wizard \"Ah... Você chegou, aproxime-se.$h\"/move farmer -2 0 3/move farmer 0 -3 0/faceDirection farmer 1/emote farmer 8/pause 1000/speed farmer 0/end",
+
+    "Expedito.BotanicalExpansion_SiblingsEmergence/HostMail Expedito.BotanicalExpansion_WizardLetter2/IsHost/SawEvent Expedito.BotanicalExpansion_WizardSeedScene/!SawEvent Expedito.BotanicalExpansion_SiblingsEmergence": "SCRIPT_DA_SEGUNDA_CUTSCENE"
+  }
+}

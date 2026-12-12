@@ -11,10 +11,12 @@ using StardewValley.TerrainFeatures;
 public class EventManager
 {
     private readonly PlantManager plantManager;
+    private readonly ShopManager shopManager;
 
     public EventManager(PlantManager plantManager)
     {
         this.plantManager = plantManager;
+        this.shopManager = shopManager;
     }
 
     public void RegisterEvents(
@@ -22,6 +24,7 @@ public class EventManager
         IMonitor monitor,
         string modId)
     {
+        helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
 
@@ -29,6 +32,25 @@ public class EventManager
         {
             plant.Ability?.ApplyPatches(helper, monitor, modId);
             plant.Ability?.RegisterEvents(helper, monitor);
+        }
+    }
+
+    private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
+    {
+        foreach (BotanicalShop shop in this.shopManager.Shops)
+        {
+            BotanicalShop currentShop = shop;
+            GameLocation.RegisterTileAction(currentShop.TileActionId, (location, args, player, tile) =>
+            {
+                if (!currentShop.IsOpenAt(Game1.timeOfDay))
+                {
+                    Game1.drawObjectDialogue(currentShop.ClosedMessage);
+                    return true;
+                }
+
+                Utility.TryOpenShopMenu(currentShop.Id, location);
+                return true;
+            });
         }
     }
 

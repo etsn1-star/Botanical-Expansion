@@ -1,4 +1,3 @@
-
 namespace BotanicalExpansion;
 
 using BotanicalExpansion.Abilities;
@@ -6,6 +5,7 @@ using BotanicalExpansion.EnvironmentalEffects;
 using BotanicalExpansion.NPCs.Storyline;
 using BotanicalExpansion.NPCs.Systems;
 using BotanicalExpansion.Plants;
+using BotanicalExpansion.Shops;
 using BotanicalExpansion.Systems;
 using StardewModdingAPI;
 
@@ -17,6 +17,7 @@ public class ModEntry : Mod
 
     private AssetManager assetManager = null!;
     private BigCraftableManager bigCraftableManager = null!;
+    private ShopManager shopManager = null!;
     private AquaticSoilManager aquaticSoilManager = null!;
     private EnvironmentalEffectManager environmentalEffectManager = null!;
 
@@ -30,20 +31,27 @@ public class ModEntry : Mod
 
     public override void Entry(IModHelper helper)
     {
-        // Gerenciamento central das plantas
+        // Gerenciamento central das plantas e catálogos
         this.plantManager = new PlantManager();
+        this.bigCraftableManager = new BigCraftableManager();
+        this.shopManager = new ShopManager(
+            new NightSeedShop(startX: 4, endX: 6, y: 17)
+        );
 
         // Gerenciadores principais
-        this.bigCraftableManager = new BigCraftableManager();
-
         this.assetManager = new AssetManager(
             helper,
             this.ModManifest,
             this.plantManager,
-            this.bigCraftableManager
+            this.bigCraftableManager,
+            this.shopManager
         );
 
-        this.eventManager = new EventManager(this.plantManager);
+        this.eventManager = new EventManager(
+            this.plantManager,
+            this.shopManager
+        );
+
         this.consoleManager = new ConsoleManager(this.plantManager);
         this.aquaticSoilManager = new AquaticSoilManager(this.plantManager);
 
@@ -93,8 +101,5 @@ public class ModEntry : Mod
         this.heterofloraShippingManager.RegisterEvents(helper);
 
         this.heterofloraConsumptionManager?.RegisterEvents(helper);
-
-      
-
     }
 }

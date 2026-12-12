@@ -1,8 +1,10 @@
 namespace BotanicalExpansion.Systems;
 
-using BotanicalExpansion.Data;
 using BotanicalExpansion.BigCraftables;
+using BotanicalExpansion.Data;
 using BotanicalExpansion.Plants;
+using BotanicalExpansion.Shops;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -10,6 +12,8 @@ using StardewValley.GameData.BigCraftables;
 using StardewValley.GameData.Crops;
 using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
+using xTile.Layers;
+using xTile.Tiles;
 
 public class AssetManager
 {
@@ -17,17 +21,20 @@ public class AssetManager
     private readonly IManifest manifest;
     private readonly PlantManager plantManager;
     private readonly BigCraftableManager bigCraftableManager;
+    private readonly ShopManager shopManager;
 
     public AssetManager(
         IModHelper helper,
         IManifest manifest,
         PlantManager plantManager,
-        BigCraftableManager bigCraftableManager)
+        BigCraftableManager bigCraftableManager,
+        ShopManager shopManager)
     {
         this.helper = helper;
         this.manifest = manifest;
         this.plantManager = plantManager;
         this.bigCraftableManager = bigCraftableManager;
+        this.shopManager = shopManager;
 
         this.helper.Events.Content.AssetRequested += this.OnAssetRequested;
     }
@@ -112,7 +119,6 @@ public class AssetManager
                         };
                     }
                 }
-
             });
         }
         // 3. Registra o comportamento de cultivo em Data/Crops
@@ -124,17 +130,17 @@ public class AssetManager
 
                 foreach (BotanicalPlant plant in this.plantManager.Plants)
                 {
-                   colheitas[plant.SeedId] = new CropData
-{
-    Seasons = new System.Collections.Generic.List<StardewValley.Season>(plant.Growth.Seasons),
-    DaysInPhase = new System.Collections.Generic.List<int>(plant.Growth.DaysInPhase),
-    HarvestItemId = plant.HarvestId,
-    HarvestMinStack = 1,
-    HarvestMaxStack = 1,
-    RegrowDays = plant.Growth.RegrowDays,
-    Texture = $"{modId}/{plant.Id}_planta",
-    SpriteIndex = plant.Growth.SpriteIndex
-};
+                    colheitas[plant.SeedId] = new CropData
+                    {
+                        Seasons = new List<StardewValley.Season>(plant.Growth.Seasons),
+                        DaysInPhase = new List<int>(plant.Growth.DaysInPhase),
+                        HarvestItemId = plant.HarvestId,
+                        HarvestMinStack = 1,
+                        HarvestMaxStack = 1,
+                        RegrowDays = plant.Growth.RegrowDays,
+                        Texture = $"{modId}/{plant.Id}_planta",
+                        SpriteIndex = plant.Growth.SpriteIndex
+                    };
                 }
             });
         }
@@ -156,13 +162,14 @@ public class AssetManager
                 }
             });
         }
-        // 5. Adiciona as sementes às lojas do jogo
+        // 5. Adiciona sementes às lojas existentes E cria as lojas customizadas de escambo
         else if (e.NameWithoutLocale.IsEquivalentTo("Data/Shops"))
         {
             e.Edit(asset =>
             {
                 var lojas = asset.AsDictionary<string, ShopData>().Data;
 
+                // 5a. Lojas vanilla existentes (ex.: Krobus / Pierre)
                 foreach (BotanicalPlant plant in this.plantManager.Plants)
                 {
                     string? shopId = plant.Seed.ShopId;
@@ -176,9 +183,63 @@ public class AssetManager
                         Price = plant.Seed.Price
                     });
                 }
+
+                // 5b. Lojas customizadas do mod (ex.: NightSeedShop)
+                foreach (BotanicalShop shop in this.shopManager.Shops)
+                {
+                    var shopData = new ShopData
+                    {
+                        Currency = 0,
+                        OpenSound = "dwop",
+                        PurchaseSound = "purchaseClick",
+                        Items = new List<ShopItemData>()
+                    };
+
+                    foreach (BotanicalPlant plant in this.plantManager.Plants)
+                    {
+                        ShopTradeData? trade = plant.Seed.Trade;
+                        if (trade == null || trade.ShopId != shop.Id)
+                            continue;
+
+                        shopData.Items.Add(new ShopItemData
+                        {
+                            Id = $"{modId}_{plant.SeedId}_Trade",
+                            ItemId = $"(O){plant.SeedId}",
+                            Price = 0,
+                            TradeItemId = trade.RequiredItemId,
+                            TradeItemAmount = trade.RequiredAmount,
+                            Condition = trade.Condition
+                        });
+                    }
+
+                    lojas[shop.Id] = shopData;
+                }
             });
         }
-        // 6. Carrega os PNGs das plantas por convenção de nome
+        // 6. Injeta a propriedade "Action" nos tiles interativos dos mapas das lojas
+        else if (this.TryGetShopForMapAsset(e.NameWithoutLocale, out BotanicalShop? targetShop) && targetShop != null)
+        {
+            e.Edit(asset =>
+            {
+                var map = asset.AsMap().Data;
+                Layer? buildingsLayer = map.GetLayer("Buildings");
+                if (buildingsLayer == null)
+                    return;
+
+                foreach (Point pt in targetShop.InteractiveTiles)
+                {
+                    if (pt.X < 0 || pt.Y < 0 || pt.X >= buildingsLayer.LayerWidth || pt.Y >= buildingsLayer.LayerHeight)
+                        continue;
+
+                    Tile? tile = buildingsLayer.Tiles[pt.X, pt.Y];
+                    if (tile != null)
+                    {
+                        tile.Properties["Action"] = targetShop.TileActionId;
+                    }
+                }
+            });
+        }
+        // 7. Carrega os PNGs das plantas e Big Craftables por convenção de nome
         else
         {
             foreach (BotanicalPlant plant in this.plantManager.Plants)
@@ -198,12 +259,27 @@ public class AssetManager
 
             foreach (BotanicalBigCraftable bc in this.bigCraftableManager.BigCraftables)
             {
-               if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{bc.Id}_bigcraftable"))
-                     {
-        e.LoadFromModFile<Texture2D>($"assets/{bc.Id}_bigcraftable.png", AssetLoadPriority.Medium);
-        return;
-                        }
+                if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{bc.Id}_bigcraftable"))
+                {
+                    e.LoadFromModFile<Texture2D>($"assets/{bc.Id}_bigcraftable.png", AssetLoadPriority.Medium);
+                    return;
+                }
+            }
         }
+    }
+
+    private bool TryGetShopForMapAsset(IAssetName assetName, out BotanicalShop? matchingShop)
+    {
+        foreach (BotanicalShop shop in this.shopManager.Shops)
+        {
+            if (assetName.IsEquivalentTo($"Maps/{shop.LocationName}"))
+            {
+                matchingShop = shop;
+                return true;
+            }
         }
+
+        matchingShop = null;
+        return false;
     }
 }

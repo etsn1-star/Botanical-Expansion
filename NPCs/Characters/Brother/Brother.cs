@@ -24,7 +24,7 @@ public class Brother : BotanicalNPC
                 ),
                 spawn: new NPCSpawnData(
                     location: SiblingsHouse.LocationName,
-                    tile: new Point(4, 6), // atrás do balcão da futura loja
+                    tile: new Point(5, 15), // atrás do balcão da loja
                     direction: "down"
                 ),
                 content: new NPCContentData(folder: "Brother"),

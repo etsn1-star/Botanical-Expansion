@@ -7,6 +7,8 @@ public class SeedData
     public int Price { get; }
     public int SpriteIndex { get; }
 
+    public ShopTradeData? Trade { get; }
+
     /// <summary>Id da loja do jogo (Data/Shops) que vende esta semente. Null = não vendida em loja.</summary>
     public string? ShopId { get; }
 
@@ -16,7 +18,8 @@ public class SeedData
         string description,
         int price,
         int spriteIndex,
-        string? shopId = null)
+        string? shopId = null,
+    ShopTradeData? trade = null)
     {
         Id = id;
         DisplayName = displayName;
@@ -24,5 +27,6 @@ public class SeedData
         Price = price;
         SpriteIndex = spriteIndex;
         ShopId = shopId;
+        Trade = trade;
     }
 }

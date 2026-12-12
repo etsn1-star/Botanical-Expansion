@@ -1,10 +1,27 @@
 {
-  "Introduction": "Olá! Acabamos de chegar ao vale. É um prazer te conhecer!",
-  "Mon": "Olá! É bom ver alguém por aqui.",
-  "Tue": "Olá! É bom ver alguém por aqui.",
-  "Wed": "Olá! É bom ver alguém por aqui.",
-  "Thu": "Olá! É bom ver alguém por aqui.",
-  "Fri": "Olá! É bom ver alguém por aqui.",
-  "Sat": "Olá! É bom ver alguém por aqui.",
-  "Sun": "Olá! É bom ver alguém por aqui."
+  "Introduction": "Então... você deve ser @. Eu... Sinto muito pelo que acabou de acontecer. O Mago não parece ser muito amigável.#$e#$hMeu nome é... Silas. É um grande prazer conhecê-lo.",
+
+  "Mon": "$uOi... Então... Ótimo dia, né? Selene me explicou que aqui vocês dividem as semanas em dias.#$e#$hVocê gostaria de... comprar algumas sementes? É assim que vocês dizem? Acho que ainda estou me acostumando com essas palavras...#$s",
+  "Mon2": "Ah, olá novamente! Veio comprar mais... sementes?#$b#$hFico feliz que a nossa loja esteja sendo útil para você. O Mago não parece gostar tanto assim das nossas plantas...",
+  "Mon4": "$sSegundas-feiras são tão monótonas...#$b#$uVi essa palavra em um livro que a Abigail me recomendou.",
+  "Mon6": "$hEi, você de novo! Preciso te contar uma coisa...#$b#$sO Mago veio aqui e levou todas as nossas sementes de Peregrina do Sulco!#$b#$aSelene teve que trabalhar dobrado para recuperar o estoque...#$e#$uEnfim... Quer algumas sementes?",
+  "Mon8": "$hAh... Ainda bem que você veio! Estava pensando em uma coisa...#$b#$uSelene diz que eu deveria sair mais, conhecer o vale e conversar com outras pessoas. Mas, para ser sincero, ainda não sei muito bem como começar essas conversas...#$b#$hCom você parece um pouco mais fácil. Acho que já estou começando a entender por que os humanos gostam tanto de companhia.",
+
+  "Tue": "$hAh, olá! Selene saiu novamente hoje. Ela parece conhecer cada canto deste vale.#$e#$uEu gostaria de acompanhá-la algum dia, mas... acho que alguém precisa cuidar da loja, não é?",
+  "Tue2": "$uEste mundo é tão estranho, tão enorme, mas tão perigoso...#$b#$0Como você consegue?!",
+  "Tue4": "Você acha que eu pareço uma planta? De onde vim, eu não era só 'a planta'...#$b#$sÀs vezes, me pergunto se eu deveria estar aqui mesmo, se foi uma boa ideia o Mago não ter destruído aquela árvore...#$b#$uDesculpa... Quer sementes?",
+  "Tue6": "$aSELENE! EU JÁ DISSE PARA VOCÊ NÃO MEXER NAS SEMENTES DE MANDRÁGORA!#$b#$uAh... Não te vi aí... Me desculpa.",
+  "Tue8": "$uSabe... Tenho pensado bastante sobre aquela árvore. Durante muito tempo, achei que minha existência estivesse ligada apenas a ela...#$b#$sMas, ultimamente, tenho percebido que há tantas coisas que ainda quero conhecer. Lugares que quero visitar, histórias que quero ouvir...#$b#$hTalvez eu não precise encontrar uma razão para ter nascido. Talvez seja suficiente descobrir o que quero fazer daqui em diante.",
+
+  "Wed": "$uVocê já reparou como as plantas daqui são diferentes? Algumas parecem crescer sem qualquer motivo aparente...#$b#Desculpe. Acho que estou falando demais sobre plantas novamente.",
+  "Wed2": "$hOi! Que bom te ver por aqui. Estou só organizando algumas sementes...#$b#$0Selene as trouxe ontem à noite. Fico preocupado... Será que não é perigoso transportá-las assim?",
+  "Wed4": "$0Harvey disse que eu precisava tomar mais sol... Eu... Eu... Não sei por quê. Humanos não precisam de sol assim, precisam?#$b#$aEle não é jardineiro!",
+  "Wed6": "$hEi, como vai? Veio conferir nossas excentricidades?!#$b#$nAbigail está me fazendo um ótimo tour pela biblioteca!",
+  "Wed8": "$hAh, estava esperando você!#$b#$uTenho passado bastante tempo na biblioteca com Abigail. É curioso... Os humanos escrevem livros sobre coisas que aconteceram há centenas de anos, como se não quisessem permitir que o tempo as levasse embora.#$b#$sLá de onde viemos, as lembranças eram diferentes. Algumas permaneciam nas raízes, outras desapareciam com as estações...#$b#$hAcho que gostaria de escrever um livro algum dia. Talvez assim alguém possa conhecer nossa história, mesmo quando não estivermos mais aqui.",
+
+  "Thu": "$hAh, você voltou!#$b#Estava tentando organizar algumas sementes por tamanho, mas Selene disse que isso não faz muito sentido...#$e#$sAcho que ainda tenho muito a aprender sobre jardinagem.",
+
+  "Fri": "$uHoje é sexta-feira, certo? Selene me disse que os humanos costumam ficar animados quando a semana está terminando.#$b#É uma sensação curiosa... Eu não sabia que os dias podiam ter tanta importância.",
+  "Sat": "$hBom dia! Ou seria boa tarde? Ainda confundo um pouco essas saudações...#$b#De qualquer forma, é bom receber visitas. A loja fica bastante silenciosa quando Selene está explorando o vale.",
+  "Sun": "$uHoje está tudo tão quieto...#$b#Selene costuma dizer que o silêncio é uma oportunidade para ouvir a natureza.#$e#$hAcho que finalmente estou começando a entender o que ela quer dizer."
 }

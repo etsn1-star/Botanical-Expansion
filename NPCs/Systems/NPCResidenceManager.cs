@@ -43,6 +43,7 @@ public class NPCResidenceManager
         );
 
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
+        helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.Player.Warped += this.OnPlayerWarped;
     }
 
@@ -52,51 +53,11 @@ private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     if (!e.IsMultipleOf(60)
         || !Context.IsWorldReady
         || !Context.IsMainPlayer
-        || !this.storyline.HasEmerged)
-    {
-        return;
-    }
-
-    // A posição pode ser escolhida antes de a instância do interior existir.
-    // Ao entrar na residência, o evento Warped fará o registro imediato; este
-    // fallback também repara a lista se a localização for recriada pelo jogo.
-    if (!this.storyline.State.HouseSiteChosen)
-    {
-        this.TryChooseHouseSite();
-        return;
-    }
-
-    GameLocation? current = Game1.currentLocation;
-    if (current == null)
+        || !this.storyline.HasEmerged
+        || this.storyline.State.HouseSiteChosen)
         return;
 
-    foreach (ResidenceDefinition residence in this.npcManager.Residences)
-    {
-        if (!string.Equals(current.NameOrUniqueName, residence.LocationName, StringComparison.Ordinal))
-            continue;
-
-        Point? site = this.GetSite(residence);
-        if (site != null)
-            this.ApplyInteriorExitWarps(residence, site.Value, current);
-        break;
-    }
-}
-
-private void OnPlayerWarped(object? sender, WarpedEventArgs e)
-{
-    if (!Context.IsMainPlayer || !e.IsLocalPlayer || !this.storyline.HasEmerged)
-        return;
-
-    foreach (ResidenceDefinition residence in this.npcManager.Residences)
-    {
-        if (!string.Equals(e.NewLocation.NameOrUniqueName, residence.LocationName, StringComparison.Ordinal))
-            continue;
-
-        Point? site = this.GetSite(residence);
-        if (site != null)
-            this.ApplyInteriorExitWarps(residence, site.Value, e.NewLocation);
-        break;
-    }
+    this.TryChooseHouseSite();
 }
 
 private void TryChooseHouseSite()
@@ -261,10 +222,9 @@ private void OnSiblingsEmerged()
 
         // Entrada: tocar a porta leva ao interior. Preserva os avisos já existentes do mapa.
         string warp = $"{doorX} {doorY} {residence.LocationName} {residence.InteriorArrivalTile.X} {residence.InteriorArrivalTile.Y}";
-        string existing = outdoor.Properties.TryGetValue("Warp", out PropertyValue? currentWarps)
-            ? currentWarps?.ToString() ?? string.Empty
-            : string.Empty;
-        outdoor.Properties["Warp"] = AddWarpIfMissing(existing, warp);
+        outdoor.Properties["Warp"] = outdoor.Properties.TryGetValue("Warp", out PropertyValue? existing) && !string.IsNullOrWhiteSpace(existing?.ToString())
+            ? $"{existing} {warp}"
+            : warp;
     }
 
     // ------------------------------------------------------------------
@@ -664,110 +624,73 @@ private void OnSiblingsEmerged()
                 : "Os irmãos ainda não surgiram; a casa só é colocada depois da cena de surgimento.";
     }
 
-private void ApplyInteriorExitWarps(
-    ResidenceDefinition residence,
-    Point site,
-    GameLocation? loadedInterior = null)
-{
-    Point outside = new(
-        site.X + residence.ExteriorDoorOffset.X,
-        site.Y + residence.ExteriorDoorOffset.Y + 1
-    );
+    // ------------------------------------------------------------------
+    // Saída do interior (warps)
+    // ------------------------------------------------------------------
 
-    GameLocation? interior = loadedInterior;
-    if (interior == null
-        || !string.Equals(interior.NameOrUniqueName, residence.LocationName, StringComparison.Ordinal))
+    /// <summary>
+    /// O mapa do interior é carregado quando o local é criado (ao carregar o save), antes de o estado da
+    /// casa ser lido; nesse momento o terreno ainda é desconhecido e a propriedade "Warp" não existe.
+    /// Recarregar o asset só atualiza o local ao vivo se a propagação do mapa acontecer, o que não é garantido.
+    /// Por isso as saídas são reaplicadas diretamente ao local ao vivo sempre que o terreno é conhecido:
+    /// ao escolher o terreno, ao iniciar cada dia e ao entrar na casa.
+    /// </summary>
+    private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
-        interior = Game1.getLocationFromName(residence.LocationName);
+        if (!Context.IsMainPlayer)
+            return;
+
+        foreach (ResidenceDefinition residence in this.npcManager.Residences)
+            this.RefreshInteriorExitWarps(residence);
     }
 
-    // Não é um erro se a escolha do terreno acontecer antes do carregamento do
-    // interior: o registro será repetido no evento Player.Warped.
-    if (interior?.map == null)
-        return;
-
-    string warpData = string.Join(" ", residence.InteriorExitTiles.Select(tile =>
-        $"{tile.X} {tile.Y} {residence.OutdoorLocationName} {outside.X} {outside.Y}"
-    ));
-
-    bool changed = false;
-    string currentProperty = interior.map.Properties.TryGetValue("Warp", out PropertyValue? property)
-        ? property?.ToString() ?? string.Empty
-        : string.Empty;
-    if (!string.Equals(currentProperty, warpData, StringComparison.Ordinal))
+    private void OnPlayerWarped(object? sender, WarpedEventArgs e)
     {
-        interior.map.Properties["Warp"] = warpData;
-        changed = true;
-    }
+        if (!e.IsLocalPlayer || !Context.IsMainPlayer || e.NewLocation == null)
+            return;
 
-    // Remove apenas warps que ocupam os tiles de saída desta residência.
-    // Outras portas eventualmente existentes no interior são preservadas.
-    foreach (Point tile in residence.InteriorExitTiles)
-    {
-        Warp[] existingAtTile = interior.warps
-            .Where(warp => warp.X == tile.X && warp.Y == tile.Y)
-            .ToArray();
-
-        bool hasCorrectWarp = existingAtTile.Any(warp =>
-            string.Equals(warp.TargetName, residence.OutdoorLocationName, StringComparison.Ordinal)
-            && warp.TargetX == outside.X
-            && warp.TargetY == outside.Y);
-
-        foreach (Warp staleWarp in existingAtTile.Where(warp =>
-            !string.Equals(warp.TargetName, residence.OutdoorLocationName, StringComparison.Ordinal)
-            || warp.TargetX != outside.X
-            || warp.TargetY != outside.Y))
+        foreach (ResidenceDefinition residence in this.npcManager.Residences)
         {
-            interior.warps.Remove(staleWarp);
-            changed = true;
-        }
-
-        if (!hasCorrectWarp)
-        {
-            interior.warps.Add(new Warp(
-                tile.X,
-                tile.Y,
-                residence.OutdoorLocationName,
-                outside.X,
-                outside.Y,
-                false
-            ));
-            changed = true;
+            if (e.NewLocation.Name == residence.LocationName)
+                this.RefreshInteriorExitWarps(residence);
         }
     }
 
-    if (changed)
+    private void RefreshInteriorExitWarps(ResidenceDefinition residence)
     {
+        Point? site = this.GetSite(residence);
+        if (site != null)
+            this.ApplyInteriorExitWarps(residence, site.Value);
+    }
+
+    /// <summary>Aplica (de forma idempotente) as saídas do interior ao local ao vivo e à propriedade "Warp" do seu mapa.</summary>
+    private void ApplyInteriorExitWarps(ResidenceDefinition residence, Point site)
+    {
+        GameLocation? interior = Game1.getLocationFromName(residence.LocationName);
+        if (interior?.map == null)
+        {
+            this.monitor.Log($"[Casa] Não foi possível registrar as saídas: o local '{residence.LocationName}' ou seu mapa não existe.", LogLevel.Warn);
+            return;
+        }
+
+        Point outside = new(site.X + residence.ExteriorDoorOffset.X, site.Y + residence.ExteriorDoorOffset.Y + 1);
+
+        interior.map.Properties["Warp"] = string.Join(" ", residence.InteriorExitTiles.Select(tile =>
+            $"{tile.X} {tile.Y} {residence.OutdoorLocationName} {outside.X} {outside.Y}"));
+
+        for (int i = interior.warps.Count - 1; i >= 0; i--)
+        {
+            Warp existing = interior.warps[i];
+            if (residence.InteriorExitTiles.Any(tile => tile.X == existing.X && tile.Y == existing.Y))
+                interior.warps.RemoveAt(i);
+        }
+
+        foreach (Point tile in residence.InteriorExitTiles)
+            interior.warps.Add(new Warp(tile.X, tile.Y, residence.OutdoorLocationName, outside.X, outside.Y, false));
+
         this.monitor.Log(
-            $"[Casa] Saída do interior atualizada: {string.Join(", ", residence.InteriorExitTiles.Select(tile => $"({tile.X}, {tile.Y})"))} -> " +
-            $"{residence.OutdoorLocationName} ({outside.X}, {outside.Y}).",
-            LogLevel.Debug
+            $"[Casa] Saídas de '{residence.LocationName}' aplicadas: {residence.InteriorExitTiles.Length} aviso(s) -> {residence.OutdoorLocationName} ({outside.X}, {outside.Y}).",
+            LogLevel.Trace
         );
     }
-}
-
-private static string AddWarpIfMissing(string existing, string desiredWarp)
-{
-    string[] desired = desiredWarp.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    string[] tokens = existing.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-    for (int i = 0; i + 4 < tokens.Length; i += 5)
-    {
-        bool matches = true;
-        for (int j = 0; j < 5; j++)
-        {
-            if (!string.Equals(tokens[i + j], desired[j], StringComparison.OrdinalIgnoreCase))
-            {
-                matches = false;
-                break;
-            }
-        }
-
-        if (matches)
-            return string.Join(" ", tokens);
-    }
-
-    return string.Join(" ", tokens.Concat(desired));
-}
-
 }

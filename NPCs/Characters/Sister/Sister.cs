@@ -23,7 +23,7 @@ public class Sister : BotanicalNPC
                 ),
                 spawn: new NPCSpawnData(
                     location: SiblingsHouse.LocationName,
-                    tile: new Point(11, 8), // ponto inicial na casa; a rotina de exploração virá com as agendas
+                    tile: new Point(5, 6), // ponto inicial (quarto de Selene) na casa; a rotina de exploração virá com as agendas
                     direction: "down"
                 ),
                 content: new NPCContentData(folder: "Sister"),
