@@ -4,6 +4,7 @@ using BotanicalExpansion.Data;
 using StardewValley;
 using BotanicalExpansion.Categories;
 using BotanicalExpansion.Abilities;
+using BotanicalExpansion.Shops;
 
 public class Heteroflora : BotanicalPlant
 {
@@ -19,7 +20,14 @@ seed: new SeedData(
                 displayName: "Sementes de Heteroflora",
                 description: "Uma semente de origem desconhecida que desafia as leis da botânica. Leva 10 dias para amadurecer. Ao florescer, assume a forma de uma espécie vegetal aleátoria da estação. Ninguém sabe o que nascerá dela, nem mesmo a prŕpria planta",
                 price: 200,
-                spriteIndex: 0
+                spriteIndex: 0,
+                 trade: new ShopTradeData(
+                    NightSeedShop.DefaultShopId,
+                    new TradeStepData("(O)770", 15),   //sementes mistas
+                    new TradeStepData("(O)768", 5),   // essencia solar
+                    new TradeStepData("(O)769", 5),  // essencia nula
+                    new TradeStepData("(O)92", 10),  // seiva
+                    new TradeStepData("(O)338", 1))  //quartzo refinado
 
 ),
 

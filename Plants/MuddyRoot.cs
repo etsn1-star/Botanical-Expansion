@@ -4,6 +4,7 @@ using BotanicalExpansion.Data;
 using StardewValley;
 using BotanicalExpansion.Categories;
 using BotanicalExpansion.Abilities;
+using BotanicalExpansion.Shops;
 
 public class MuddyRoot : BotanicalPlant
 {
@@ -15,10 +16,16 @@ public class MuddyRoot : BotanicalPlant
             seed: new SeedData(
                 id: "MuddyRootSeed",
                 displayName: "Esporo de Raiz-de-Lodo",
-                description: "O Krobus diz que encontrou isso perto dos canos. Não vale muito, mas parece ter vontade própria na terra fofa. Plante em qualquer estação, exceto inverno. Cresce em 5 dias.",
+                description: "Selene diz que encontrou isso perto dos canos. Não vale muito, mas parece ter vontade própria na terra fofa. Plante em qualquer estação, exceto inverno. Cresce em 5 dias.",
                 price: 75,
                 spriteIndex: 0,
-                shopId: "ShadowShop" // loja do Krobus
+                 trade: new ShopTradeData(
+                    NightSeedShop.DefaultShopId,
+                    new TradeStepData("(O)766", 8),   //gosma
+                    new TradeStepData("(O)684", 3),   // carne de inseto
+                    new TradeStepData("(O)153", 2),  // alga verde
+                    new TradeStepData("(O)Moss", 3))  // musgo
+
             ),
 
             harvest: new HarvestData(
@@ -27,7 +34,7 @@ public class MuddyRoot : BotanicalPlant
                 description: "Um tubérculo viscoso e esverdeado com cheiro forte de umidade. Embora pareça intragável, se multiplica com uma velocidade assustadora.",
                 price: 25,
                 spriteIndex: 1,
-                edibility: -20
+                edibility: -15
             ),
 
             growth: new GrowthData(

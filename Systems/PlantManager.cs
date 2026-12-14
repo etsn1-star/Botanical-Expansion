@@ -4,9 +4,9 @@ using BotanicalExpansion.Plants;
 
 public class PlantManager
 {
-   private readonly List<BotanicalPlant> plants = new();
+    private readonly List<BotanicalPlant> plants = new();
 
-public IReadOnlyList<BotanicalPlant> Plants => this.plants;
+    public IReadOnlyList<BotanicalPlant> Plants => this.plants;
 
     private readonly Dictionary<string, BotanicalPlant> plantsBySeedId = new();
 
@@ -22,29 +22,31 @@ public IReadOnlyList<BotanicalPlant> Plants => this.plants;
         this.AddPlant(new Heteroflora());
         this.AddPlant(new LunarLotus());
         this.AddPlant(new FurrowWanderer());
+        this.AddPlant(new CarrionTongue());
+        this.AddPlant(new Lunaria());
     }
 
-   private void AddPlant(BotanicalPlant plant)
-{
-    ArgumentNullException.ThrowIfNull(plant);
-
-    if (this.plantsBySeedId.ContainsKey(plant.SeedId))
+    private void AddPlant(BotanicalPlant plant)
     {
-        throw new InvalidOperationException(
-            $"Já existe uma planta registrada com o ID de semente '{plant.SeedId}'."
-        );
-    }
+        ArgumentNullException.ThrowIfNull(plant);
 
-    if (this.plants.Any(existing => existing.Id == plant.Id))
-    {
-        throw new InvalidOperationException(
-            $"Já existe uma planta registrada com o ID '{plant.Id}'."
-        );
-    }
+        if (this.plantsBySeedId.ContainsKey(plant.SeedId))
+        {
+            throw new InvalidOperationException(
+                $"Já existe uma planta registrada com o ID de semente '{plant.SeedId}'."
+            );
+        }
 
-    this.plants.Add(plant);
-    this.plantsBySeedId.Add(plant.SeedId, plant);
-}
+        if (this.plants.Any(existing => existing.Id == plant.Id))
+        {
+            throw new InvalidOperationException(
+                $"Já existe uma planta registrada com o ID '{plant.Id}'."
+            );
+        }
+
+        this.plants.Add(plant);
+        this.plantsBySeedId.Add(plant.SeedId, plant);
+    }
 
     public bool TryGetPlant(string? seedId, out BotanicalPlant? plant)
     {

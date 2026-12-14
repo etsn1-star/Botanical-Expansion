@@ -9,14 +9,12 @@ public class ShopManager
 
     public IReadOnlyList<BotanicalShop> Shops => this.shops;
 
-    public ShopManager()
+    public ShopManager(params BotanicalShop[] shops)
     {
-        this.RegisterShops();
-    }
+        ArgumentNullException.ThrowIfNull(shops);
 
-    private void RegisterShops()
-    {
-        this.AddShop(new NightSeedShop(startX: 4, endX: 6, y: 17));
+        foreach (BotanicalShop shop in shops)
+            this.AddShop(shop);
     }
 
     private void AddShop(BotanicalShop shop)

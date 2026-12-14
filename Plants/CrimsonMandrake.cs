@@ -1,6 +1,7 @@
 namespace BotanicalExpansion.Plants;
 
 using BotanicalExpansion.Data;
+using BotanicalExpansion.Shops;
 using StardewValley;
 using BotanicalExpansion.Categories;
 using BotanicalExpansion.Abilities;
@@ -17,8 +18,13 @@ public class CrimsonMandrake : BotanicalPlant
                 displayName: "Semente de Mandrágora Carmesim",
                 description: "Uma planta exótica infundida com sangue de serpentes das cavernas. Plante no outono, leva 7 dias para crescer. Não aproxime de espécies nativas.",
                 price: 250,
-                spriteIndex: 0
-            
+                spriteIndex: 0,
+                // Escambo sequencial na loja noturna: Essência Nula -> Asas de Morcego -> Cogumelos Vermelhos.
+                trade: new ShopTradeData(
+                    NightSeedShop.DefaultShopId,
+                    new TradeStepData("(O)769", 1),   // Essência Nula (Void Essence)
+                    new TradeStepData("(O)767", 5),   // Asa de Morcego (Bat Wing)
+                    new TradeStepData("(O)420", 2))   // Cogumelo Vermelho (Red Mushroom)
             ),
 
             harvest: new HarvestData(

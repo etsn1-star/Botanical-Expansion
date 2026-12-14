@@ -2,6 +2,7 @@
 namespace BotanicalExpansion.Systems;
 
 using BotanicalExpansion.Plants;
+using BotanicalExpansion.Shops;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -12,11 +13,15 @@ public class EventManager
 {
     private readonly PlantManager plantManager;
     private readonly ShopManager shopManager;
+    private IMonitor? monitor;
 
-    public EventManager(PlantManager plantManager)
+    public EventManager(PlantManager plantManager, ShopManager shopManager)
     {
-        this.plantManager = plantManager;
-        this.shopManager = shopManager;
+        this.plantManager = plantManager
+            ?? throw new ArgumentNullException(nameof(plantManager));
+
+        this.shopManager = shopManager
+            ?? throw new ArgumentNullException(nameof(shopManager));
     }
 
     public void RegisterEvents(
@@ -24,6 +29,8 @@ public class EventManager
         IMonitor monitor,
         string modId)
     {
+        this.monitor = monitor;
+
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
@@ -40,17 +47,28 @@ public class EventManager
         foreach (BotanicalShop shop in this.shopManager.Shops)
         {
             BotanicalShop currentShop = shop;
-            GameLocation.RegisterTileAction(currentShop.TileActionId, (location, args, player, tile) =>
-            {
-                if (!currentShop.IsOpenAt(Game1.timeOfDay))
-                {
-                    Game1.drawObjectDialogue(currentShop.ClosedMessage);
-                    return true;
-                }
 
-                Utility.TryOpenShopMenu(currentShop.Id, location);
-                return true;
-            });
+            GameLocation.RegisterTileAction(
+                currentShop.TileActionId,
+                (location, args, player, tile) =>
+                {
+                    if (!currentShop.IsOpenAt(Game1.timeOfDay))
+                    {
+                        Game1.drawObjectDialogue(currentShop.ClosedMessage);
+                        return true;
+                    }
+
+                    if (!Utility.TryOpenShopMenu(currentShop.Id, location))
+                    {
+                        this.monitor?.Log(
+                            $"[Loja] O jogo não abriu a loja '{currentShop.Id}' " +
+                            "(TryOpenShopMenu retornou false). " +
+                            "Verifique Data/Shops: dono (Owners), condições e itens.",
+                            LogLevel.Warn);
+                    }
+
+                    return true;
+                });
         }
     }
 
@@ -69,7 +87,9 @@ public class EventManager
                 if (pair.Value is not HoeDirt dirt
                     || dirt.crop == null
                     || dirt.crop.dead.Value)
+                {
                     continue;
+                }
 
                 string? seedId = dirt.crop.netSeedIndex.Value;
 
@@ -81,8 +101,7 @@ public class EventManager
                         location,
                         pair.Key,
                         dirt,
-                        dirt.crop
-                    );
+                        dirt.crop);
                 }
             }
 
@@ -94,35 +113,39 @@ public class EventManager
         object? sender,
         UpdateTickedEventArgs e)
     {
-        if (!Context.IsWorldReady)
+        if (!Context.IsWorldReady || !Context.IsMainPlayer)
             return;
 
-        if (!e.IsMultipleOf(30) || Game1.currentLocation == null)
+        if (!e.IsMultipleOf(30))
             return;
 
-        GameLocation location = Game1.currentLocation;
-
-        foreach (KeyValuePair<Vector2, TerrainFeature> pair
-            in location.terrainFeatures.Pairs)
+        Utility.ForEachLocation(location =>
         {
-            if (pair.Value is not HoeDirt dirt
-                || dirt.crop == null
-                || dirt.crop.dead.Value)
-                continue;
-
-            string? seedId = dirt.crop.netSeedIndex.Value;
-
-            if (this.plantManager.TryGetPlant(
-                seedId, out BotanicalPlant? plant)
-                && plant?.Ability != null)
+            foreach (KeyValuePair<Vector2, TerrainFeature> pair
+                in location.terrainFeatures.Pairs)
             {
-                plant.Ability.OnUpdateTicked(
-                    location,
-                    pair.Key,
-                    dirt,
-                    dirt.crop
-                );
+                if (pair.Value is not HoeDirt dirt
+                    || dirt.crop == null
+                    || dirt.crop.dead.Value)
+                {
+                    continue;
+                }
+
+                string? seedId = dirt.crop.netSeedIndex.Value;
+
+                if (this.plantManager.TryGetPlant(
+                    seedId, out BotanicalPlant? plant)
+                    && plant?.Ability != null)
+                {
+                    plant.Ability.OnUpdateTicked(
+                        location,
+                        pair.Key,
+                        dirt,
+                        dirt.crop);
+                }
             }
-        }
+
+            return true;
+        });
     }
 }

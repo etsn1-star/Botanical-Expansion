@@ -14,6 +14,7 @@ using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using xTile.Layers;
 using xTile.Tiles;
+using BotanicalExpansion.Effects;
 
 public class AssetManager
 {
@@ -22,19 +23,22 @@ public class AssetManager
     private readonly PlantManager plantManager;
     private readonly BigCraftableManager bigCraftableManager;
     private readonly ShopManager shopManager;
+    private readonly IReadOnlyList<BotanicalEffect> effects;
 
     public AssetManager(
         IModHelper helper,
         IManifest manifest,
         PlantManager plantManager,
         BigCraftableManager bigCraftableManager,
-        ShopManager shopManager)
+        ShopManager shopManager,
+        IReadOnlyList<BotanicalEffect> effects)
     {
         this.helper = helper;
         this.manifest = manifest;
         this.plantManager = plantManager;
         this.bigCraftableManager = bigCraftableManager;
         this.shopManager = shopManager;
+        this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
 
         this.helper.Events.Content.AssetRequested += this.OnAssetRequested;
     }
@@ -180,9 +184,11 @@ public class AssetManager
                     {
                         Id = $"{modId}_{plant.SeedId}",
                         ItemId = $"(O){plant.SeedId}",
-                        Price = plant.Seed.Price
+                        Price = plant.Seed.Price,
+                        Condition = BuildSeasonCondition(plant.Growth.Seasons)
                     });
                 }
+
 
                 // 5b. Lojas customizadas do mod (ex.: NightSeedShop)
                 foreach (BotanicalShop shop in this.shopManager.Shops)
@@ -190,6 +196,13 @@ public class AssetManager
                     var shopData = new ShopData
                     {
                         Currency = 0,
+                        SalableItemTags = new List<string>(), // nada pode ser vendido a esta loja
+                        // Sem ao menos um dono válido o jogo não abre a loja. "AnyOrNone": abre com qualquer NPC
+                        // na área da loja ou sem nenhum (a loja noturna não depende de o Silas estar presente).
+                        Owners = new List<ShopOwnerData>
+                        {
+                            new ShopOwnerData { Id = $"{modId}_Default", Name = "AnyOrNone" }
+                        },
                         OpenSound = "dwop",
                         PurchaseSound = "purchaseClick",
                         Items = new List<ShopItemData>()
@@ -206,9 +219,11 @@ public class AssetManager
                             Id = $"{modId}_{plant.SeedId}_Trade",
                             ItemId = $"(O){plant.SeedId}",
                             Price = 0,
-                            TradeItemId = trade.RequiredItemId,
-                            TradeItemAmount = trade.RequiredAmount,
-                            Condition = trade.Condition
+                            // Apenas o estado inicial: o ShopMenuBarterIntegration atualiza o ingrediente
+                            // exibido conforme o progresso de cada jogador.
+                            TradeItemId = trade.Steps[0].ItemId,
+                            TradeItemAmount = trade.Steps[0].Amount,
+                            Condition = BuildSeasonCondition(plant.Growth.Seasons, trade.Condition)
                         });
                     }
 
@@ -265,6 +280,10 @@ public class AssetManager
                     return;
                 }
             }
+
+            // 8. Carrega os ícones dos efeitos por convenção de nome.
+            if (this.TryLoadEffectIcon(e, modId))
+                return;
         }
     }
 
@@ -280,6 +299,52 @@ public class AssetManager
         }
 
         matchingShop = null;
+        return false;
+    }
+
+    private static string? BuildSeasonCondition(IEnumerable<StardewValley.Season>? seasons, string? extraCondition = null)
+    {
+        var parts = new List<string>();
+
+        if (seasons != null)
+        {
+            var seasonNames = seasons
+                .Distinct()
+                .Select(s => s.ToString()) // Spring, Summer, Fall, Winter
+                .ToList();
+
+            if (seasonNames.Count > 0)
+                parts.Add($"SEASON {string.Join(" ", seasonNames)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(extraCondition))
+            parts.Add(extraCondition.Trim());
+
+        return parts.Count > 0 ? string.Join(", ", parts) : null;
+    }
+
+    private bool TryLoadEffectIcon(
+    AssetRequestedEventArgs e,
+    string modId)
+    {
+        foreach (BotanicalEffect effect in this.effects)
+        {
+            EffectIcon? icon = effect.Icon;
+
+            if (icon == null)
+                continue;
+
+            if (e.NameWithoutLocale.IsEquivalentTo(
+                icon.GetTextureAssetName(modId)))
+            {
+                e.LoadFromModFile<Texture2D>(
+                    icon.FilePath,
+                    AssetLoadPriority.Medium);
+
+                return true;
+            }
+        }
+
         return false;
     }
 }

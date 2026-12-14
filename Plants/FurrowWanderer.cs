@@ -4,6 +4,7 @@ using BotanicalExpansion.Data;
 using StardewValley;
 using BotanicalExpansion.Categories;
 using BotanicalExpansion.Abilities;
+using BotanicalExpansion.Shops;
 
 public class FurrowWanderer : BotanicalPlant
 {
@@ -17,7 +18,12 @@ public class FurrowWanderer : BotanicalPlant
                 displayName: "Semente de Peregrina do Sulco",
                 description: "Uma semente inquieta que parece estremecer quando colocada no solo. Leva 12 dias para amadurecer. Quando adulta, percorre a terra em uma direção imprevisível, quebrando pedras, removendo ervas daninhas e preparando o solo por onde passa.",
                 price: 300,
-                spriteIndex: 0
+                spriteIndex: 0,
+                trade: new ShopTradeData(
+                    NightSeedShop.DefaultShopId,
+                    new TradeStepData("(O)709", 5),   // Madeira de lei
+                    new TradeStepData("(O)335", 2),   // barra de ferro
+                    new TradeStepData("(O)771", 50))   // fibras
             ),
 
             harvest: new HarvestData(

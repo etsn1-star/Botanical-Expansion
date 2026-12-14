@@ -27,8 +27,17 @@ public sealed class NightSeedShop : BotanicalShop
             id: DefaultShopId,
             tileActionId: DefaultTileActionId,
             locationName: DefaultLocation,
-            interactiveTiles: Array.AsReadOnly(tiles))
+            interactiveTiles: ToReadOnlyTiles(tiles))
     {
+    }
+
+    private static IReadOnlyList<Point> ToReadOnlyTiles(Point[] tiles)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        if (tiles.Length == 0)
+            throw new ArgumentException("A loja precisa ter pelo menos um tile interativo.", nameof(tiles));
+
+        return Array.AsReadOnly(tiles);
     }
 
     public override bool IsOpenAt(int timeOfDay)

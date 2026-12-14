@@ -7,10 +7,12 @@ using BotanicalExpansion.Plants;
 public class ConsoleManager
 {
     private readonly PlantManager plantManager;
+    private readonly BarterManager barterManager;
 
-    public ConsoleManager(PlantManager plantManager)
+    public ConsoleManager(PlantManager plantManager, BarterManager barterManager)
     {
         this.plantManager = plantManager;
+        this.barterManager = barterManager;
     }
 
     public void RegisterCommands(IModHelper helper, IMonitor monitor)
@@ -35,6 +37,34 @@ public class ConsoleManager
 
                 foreach (string line in AquaticSoilManager.DescribeTile(Game1.currentLocation, tile, lotus))
                     monitor.Log(line, LogLevel.Info);
+            }
+        );
+
+        helper.ConsoleCommands.Add(
+            "botanical_barter",
+            "Mostra o progresso de escambo do jogador. Uso: botanical_barter [reset]  (reset zera todas as receitas)",
+            (command, args) =>
+            {
+                if (!Context.IsWorldReady)
+                {
+                    monitor.Log("Carregue um save primeiro!", LogLevel.Warn);
+                    return;
+                }
+
+                bool reset = args.Length > 0 && args[0].Equals("reset", StringComparison.OrdinalIgnoreCase);
+                foreach (BotanicalPlant plant in this.plantManager.Plants)
+                {
+                    var trade = plant.Seed.Trade;
+                    if (trade == null)
+                        continue;
+
+                    if (reset)
+                        this.barterManager.Reset(Game1.player, trade.ShopId, plant);
+
+                    int step = this.barterManager.GetCurrentStepIndex(Game1.player, trade.ShopId, plant);
+                    var current = trade.Steps[step];
+                    monitor.Log($"{plant.Seed.DisplayName}: etapa {step + 1}/{trade.Steps.Count} -> {current.Amount}x {current.ItemId}", LogLevel.Info);
+                }
             }
         );
 
