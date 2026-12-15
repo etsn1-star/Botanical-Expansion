@@ -1,5 +1,6 @@
 namespace BotanicalExpansion.Data;
-public class HarvestData
+
+public sealed class HarvestData
 {
     public string Id { get; }
     public string DisplayName { get; }
@@ -7,7 +8,10 @@ public class HarvestData
     public int Price { get; }
     public int SpriteIndex { get; }
     public int Edibility { get; }
+
     public int Category { get; }
+    public ProduceType ProduceType { get; }
+    public int ProduceCategory => (int)this.ProduceType;
 
     public HarvestData(
         string id,
@@ -15,15 +19,17 @@ public class HarvestData
         string description,
         int price,
         int spriteIndex,
-        int edibility,
-        int category = -79)
+        int edibility = -300,
+        int category = 0,
+        ProduceType produceType = ProduceType.Basic)
     {
-        Id = id;
-        DisplayName = displayName;
-        Description = description;
-        Price = price;
-        SpriteIndex = spriteIndex;
-        Edibility = edibility;
-        Category = category;
+        this.Id = id;
+        this.DisplayName = displayName;
+        this.Description = description;
+        this.Price = price;
+        this.SpriteIndex = spriteIndex;
+        this.Edibility = edibility;
+        this.Category = category;
+        this.ProduceType = produceType;
     }
 }
