@@ -33,7 +33,8 @@ public class Lunaria : BotanicalPlant
                 description: "Uma flor de natureza noturna que desabrocha na escuridão e se fecha ao amanhecer. Suas pétalas prateadas parecem guardar o luar entre suas delicadas camadas. Mesmo depois de colhida, conserva um pouco da beleza silenciosa das noites de inverno",
                 price: 550,
                 spriteIndex: 1,
-                edibility: 25
+                edibility: 25,
+                produceType: ProduceType.Flower
             ),
             growth: new GrowthData(
                 seasons: new List<Season> { Season.Winter },

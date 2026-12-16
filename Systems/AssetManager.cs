@@ -94,32 +94,19 @@ public class AssetManager
                         SpriteIndex = plant.Seed.SpriteIndex
                     };
 
-                    dados[plant.HarvestId] = new ObjectData
+                    foreach (HarvestData harvest in plant.HarvestOutputs)
                     {
-                        Name = plant.Harvest.Id,
-                        DisplayName = plant.Harvest.DisplayName,
-                        Description = plant.Harvest.Description,
-                        Type = "Basic",
-                        Category = plant.Harvest.Category,
-                        Edibility = plant.Harvest.Edibility,
-                        Price = plant.Harvest.Price,
-                        Texture = $"{modId}/{plant.Id}_objetos",
-                        SpriteIndex = plant.Harvest.SpriteIndex
-                    };
-
-                    foreach (HarvestData additionalHarvest in plant.AdditionalHarvests)
-                    {
-                        dados[additionalHarvest.Id] = new ObjectData
+                        dados[harvest.Id] = new ObjectData
                         {
-                            Name = additionalHarvest.Id,
-                            DisplayName = additionalHarvest.DisplayName,
-                            Description = additionalHarvest.Description,
+                            Name = harvest.Id,
+                            DisplayName = harvest.DisplayName,
+                            Description = harvest.Description,
                             Type = "Basic",
-                            Category = additionalHarvest.Category,
-                            Edibility = additionalHarvest.Edibility,
-                            Price = additionalHarvest.Price,
+                            Category = harvest.Category,
+                            Edibility = harvest.Edibility,
+                            Price = harvest.Price,
                             Texture = $"{modId}/{plant.Id}_objetos",
-                            SpriteIndex = additionalHarvest.SpriteIndex
+                            SpriteIndex = harvest.SpriteIndex
                         };
                     }
                 }
@@ -259,6 +246,15 @@ public class AssetManager
         {
             foreach (BotanicalPlant plant in this.plantManager.Plants)
             {
+                if (!string.IsNullOrWhiteSpace(plant.Growth.MatureTextureName)
+                    && e.NameWithoutLocale.IsEquivalentTo($"{modId}/{plant.Growth.MatureTextureName}"))
+                {
+                    e.LoadFromModFile<Texture2D>(
+                        $"assets/{plant.Growth.MatureTextureName}.png",
+                        AssetLoadPriority.Medium);
+                    return;
+                }
+
                 if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{plant.Id}_objetos"))
                 {
                     e.LoadFromModFile<Texture2D>($"assets/{plant.Id}_objetos.png", AssetLoadPriority.Medium);

@@ -35,7 +35,8 @@ public class CarrionTongue : BotanicalPlant
                     description: "Uma flor de origem macabra. Seu perfume lembra a terra recém-revolvida. Dizem que floresce às custas da vida alheia para conceder alguns minutos além da própria mortalidade.",
                     price: 520,
                     spriteIndex: 1,
-                    edibility: 300
+                    edibility: 300,
+                    produceType: ProduceType.Flower
                 ),
                 growth: new GrowthData(
                     seasons: new List<Season> { Season.Fall },

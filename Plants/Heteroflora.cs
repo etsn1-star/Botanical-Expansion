@@ -38,7 +38,8 @@ seed: new SeedData(
                 price: 0,
                 
                 spriteIndex: 1,
-                edibility: 1
+                edibility: 1,
+                produceType: ProduceType.Fruit
             ),
 
                growth: new GrowthData(

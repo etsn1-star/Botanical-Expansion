@@ -34,7 +34,8 @@ public class MuddyRoot : BotanicalPlant
                 description: "Um tubérculo viscoso e esverdeado com cheiro forte de umidade. Embora pareça intragável, se multiplica com uma velocidade assustadora.",
                 price: 25,
                 spriteIndex: 1,
-                edibility: -15
+                edibility: -15,
+                produceType: ProduceType.Vegetable
             ),
 
             growth: new GrowthData(

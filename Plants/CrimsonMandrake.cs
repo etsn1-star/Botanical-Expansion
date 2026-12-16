@@ -33,7 +33,8 @@ public class CrimsonMandrake : BotanicalPlant
                 description: "Uma raiz pulsante de cor vermelho-sangue que emite um leve zumbido. Sua energia mágica é tão intensa que sufoca qualquer vida ao redor.",
                 price: 750,
                 spriteIndex: 1,
-                edibility: -150
+                edibility: -150,
+                produceType: ProduceType.Vegetable
             ),
 
             growth: new GrowthData(

@@ -30,8 +30,8 @@ public class Brother : BotanicalNPC
                 content: new NPCContentData(folder: "Brother"),
                 unlock: new NPCUnlockData(SiblingsStorylineManager.UnlockQuery),
                 gifts: new NPCGiftData(
-                    love: $"(O)595 (O)340 (O)394 (O)238 {LunarLotus.FlowerItemId} (O)414", // TODO: revisar presentes
-                    like: "", // TODO: IDs de itens gostados
+                    love: $"(O)595 (O)340 (O)394 (O)238 {LunarLotus.FlowerItemId} (O)414 (O){Xadrezal.KingItemId} (O){Xadrezal.QueenItemId}",
+                    like: $"(O){Xadrezal.PawnItemId} (O){Xadrezal.KnightItemId} (O){Xadrezal.BishopItemId} (O){Xadrezal.RookItemId}",
                     dislike: "", // TODO: IDs de itens não gostados
                     hate: "", // TODO: IDs de itens odiados
                     neutral: "" // TODO: IDs de itens neutros

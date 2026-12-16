@@ -39,7 +39,8 @@ public class LunarLotus : BotanicalPlant
                 description: "Uma fruta aquática de polpa translúcida e doce, que absorve o frescor dos lagos durante o dia.",
                 price: 110,
                 spriteIndex: 1,
-                edibility: 20
+                edibility: 20,
+                produceType: ProduceType.Fruit
             ),
 
             growth: new GrowthData(
@@ -63,7 +64,7 @@ public class LunarLotus : BotanicalPlant
                     price: 225,
                     spriteIndex: 2,
                     edibility: -300,
-                    category: -80
+                    produceType: ProduceType.Flower
                 )
             }
         )

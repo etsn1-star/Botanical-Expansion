@@ -32,7 +32,8 @@ public class FurrowWanderer : BotanicalPlant
                 description: "Um fruto denso e terroso, envolto por raízes finas que continuam se movendo mesmo após a colheita. Dizem que ele guarda a memória de todos os caminhos percorridos por sua planta.",
                 price: 180,
                 spriteIndex: 1,
-                edibility: -300
+                edibility: -300,
+                produceType: ProduceType.Fruit
             ),
 
             growth: new GrowthData(
