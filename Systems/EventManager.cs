@@ -1,10 +1,8 @@
 namespace BotanicalExpansion.Systems;
 
-using BotanicalExpansion.Furniture;
 using BotanicalExpansion.NPCs.Storyline;
 using BotanicalExpansion.Objects;
 using BotanicalExpansion.Plants;
-using BotanicalExpansion.Shops;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -14,66 +12,56 @@ using StardewValley.TerrainFeatures;
 public class EventManager
 {
     private readonly PlantManager plantManager;
-    private readonly ShopManager shopManager;
     private readonly ObjectManager objectManager;
-    private readonly FurnitureManager furnitureManager;
+    private readonly FurnitureInteractionManager furnitureInteractionManager;
     private readonly EntomologicalFertilizerQuestManager fertilizerQuestManager;
-    private IMonitor? monitor;
     private IModHelper? helper;
 
     public EventManager(
         PlantManager plantManager,
-        ShopManager shopManager,
         ObjectManager objectManager,
-        FurnitureManager furnitureManager,
+        FurnitureInteractionManager furnitureInteractionManager,
         EntomologicalFertilizerQuestManager fertilizerQuestManager)
     {
         this.plantManager = plantManager
             ?? throw new ArgumentNullException(nameof(plantManager));
-        this.shopManager = shopManager
-            ?? throw new ArgumentNullException(nameof(shopManager));
         this.objectManager = objectManager
             ?? throw new ArgumentNullException(nameof(objectManager));
-        this.furnitureManager = furnitureManager
-            ?? throw new ArgumentNullException(nameof(furnitureManager));
+        this.furnitureInteractionManager = furnitureInteractionManager
+            ?? throw new ArgumentNullException(nameof(furnitureInteractionManager));
         this.fertilizerQuestManager = fertilizerQuestManager
             ?? throw new ArgumentNullException(nameof(fertilizerQuestManager));
     }
 
-    public void RegisterEvents(
-        IModHelper helper,
-        IMonitor monitor,
-        string modId)
+    public void RegisterEvents(IModHelper helper)
     {
-        this.monitor = monitor;
+        ArgumentNullException.ThrowIfNull(helper);
         this.helper = helper;
 
-        helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
+        helper.Events.GameLoop.DayEnding += this.OnDayEnding;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
+        helper.Events.GameLoop.ReturnedToTitle += this.OnReturnedToTitle;
         helper.Events.Input.ButtonPressed += this.OnButtonPressed;
+        helper.Events.Player.Warped += this.OnWarped;
+        helper.Events.Display.RenderedWorld += this.OnRenderedWorld;
 
-        foreach (BotanicalPlant plant in this.plantManager.Plants)
-        {
-            plant.Ability?.ApplyPatches(helper, monitor, modId);
-            plant.Ability?.RegisterEvents(helper, monitor);
-        }
-
-        foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
-        {
-            botanicalObject.Ability?.ApplyPatches(monitor, modId);
-        }
-
-        foreach (BotanicalFurniture botanicalFurniture in this.furnitureManager.Furniture)
-        {
-            botanicalFurniture.Ability?.RegisterEvents(helper, monitor, modId);
-        }
+        this.furnitureInteractionManager.RegisterEvents(helper);
     }
 
     private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
         if (e.IsSuppressed(e.Button))
             return;
+
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+        {
+            if (plant.Ability?.OnButtonPressed(sender, e) == true)
+            {
+                this.helper?.Input.Suppress(e.Button);
+                return;
+            }
+        }
 
         foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
         {
@@ -87,40 +75,38 @@ public class EventManager
         }
     }
 
-    private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
+    private void OnDayEnding(object? sender, DayEndingEventArgs e)
     {
-        foreach (BotanicalShop shop in this.shopManager.Shops)
-        {
-            BotanicalShop currentShop = shop;
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+            plant.Ability?.OnDayEnding(sender, e);
+    }
 
-            GameLocation.RegisterTileAction(
-                currentShop.TileActionId,
-                (location, args, player, tile) =>
-                {
-                    if (!currentShop.IsOpenAt(Game1.timeOfDay))
-                    {
-                        Game1.drawObjectDialogue(currentShop.ClosedMessage);
-                        return true;
-                    }
+    private void OnWarped(object? sender, WarpedEventArgs e)
+    {
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+            plant.Ability?.OnWarped(sender, e);
+    }
 
-                    if (!Utility.TryOpenShopMenu(currentShop.Id, location))
-                    {
-                        this.monitor?.Log(
-                            $"[Loja] O jogo não abriu a loja '{currentShop.Id}' " +
-                            "(TryOpenShopMenu retornou false). " +
-                            "Verifique Data/Shops: dono (Owners), condições e itens.",
-                            LogLevel.Warn);
-                    }
+    private void OnReturnedToTitle(object? sender, ReturnedToTitleEventArgs e)
+    {
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+            plant.Ability?.OnReturnedToTitle(sender, e);
+    }
 
-                    return true;
-                });
-        }
+    private void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
+    {
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+            plant.Ability?.OnRenderedWorld(sender, e);
     }
 
     private void OnDayStarted(
         object? sender,
         DayStartedEventArgs e)
     {
+        // Hooks globais (visuais/estado local) são executados em todos os clientes.
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+            plant.Ability?.OnDayStarted();
+
         // Missões são pessoais, então cada jogador verifica a própria amizade e diário.
         this.fertilizerQuestManager.OnDayStarted();
 
@@ -129,8 +115,10 @@ public class EventManager
 
         Utility.ForEachLocation(location =>
         {
+            // Algumas habilidades (ex.: Propagation) podem inserir novos HoeDirt.
+            // A enumeração usa snapshot para evitar InvalidOperationException.
             foreach (KeyValuePair<Vector2, TerrainFeature> pair
-                in location.terrainFeatures.Pairs)
+                in location.terrainFeatures.Pairs.ToList())
             {
                 if (pair.Value is not HoeDirt dirt
                     || dirt.crop == null
@@ -161,7 +149,14 @@ public class EventManager
         object? sender,
         UpdateTickedEventArgs e)
     {
-        if (!Context.IsWorldReady || !e.IsMultipleOf(30))
+        if (!Context.IsWorldReady)
+            return;
+
+        // Atualizações visuais e simulações em tempo real rodam a cada frame.
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+            plant.Ability?.OnGameUpdateTicked(sender, e);
+
+        if (!e.IsMultipleOf(30))
             return;
 
         this.fertilizerQuestManager.OnUpdateTicked();

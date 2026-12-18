@@ -4,11 +4,13 @@ using BotanicalExpansion.BigCraftables;
 using BotanicalExpansion.BigCraftables.Definitions;
 
 /// <summary>Registra e consulta as definições de Big Craftables do mod.</summary>
-public class BigCraftableManager
+public sealed class BigCraftableManager
 {
-    public List<BotanicalBigCraftable> BigCraftables { get; } = new();
+    private readonly List<BotanicalBigCraftable> bigCraftables = new();
+    private readonly Dictionary<string, BotanicalBigCraftable> byId =
+        new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly Dictionary<string, BotanicalBigCraftable> byId = new();
+    public IReadOnlyList<BotanicalBigCraftable> BigCraftables => this.bigCraftables;
 
     public BigCraftableManager()
     {
@@ -17,12 +19,25 @@ public class BigCraftableManager
 
     private void AddBigCraftable(BotanicalBigCraftable bigCraftable)
     {
-        this.BigCraftables.Add(bigCraftable);
-        this.byId[bigCraftable.Id] = bigCraftable;
+        ArgumentNullException.ThrowIfNull(bigCraftable);
+
+        if (!this.byId.TryAdd(bigCraftable.Id, bigCraftable))
+        {
+            throw new InvalidOperationException(
+                $"Já existe um Big Craftable do Botanical Expansion com o ID '{bigCraftable.Id}'.");
+        }
+
+        this.bigCraftables.Add(bigCraftable);
     }
 
-    public bool TryGetBigCraftable(string id, out BotanicalBigCraftable? bigCraftable)
+    public bool TryGetBigCraftable(string? id, out BotanicalBigCraftable? bigCraftable)
     {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            bigCraftable = null;
+            return false;
+        }
+
         return this.byId.TryGetValue(id, out bigCraftable);
     }
 }

@@ -8,7 +8,8 @@ public class PlantManager
 
     public IReadOnlyList<BotanicalPlant> Plants => this.plants;
 
-    private readonly Dictionary<string, BotanicalPlant> plantsBySeedId = new();
+    private readonly Dictionary<string, BotanicalPlant> plantsBySeedId =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public PlantManager()
     {
@@ -39,7 +40,8 @@ public class PlantManager
             );
         }
 
-        if (this.plants.Any(existing => existing.Id == plant.Id))
+        if (this.plants.Any(existing => string.Equals(
+                existing.Id, plant.Id, StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException(
                 $"Já existe uma planta registrada com o ID '{plant.Id}'."

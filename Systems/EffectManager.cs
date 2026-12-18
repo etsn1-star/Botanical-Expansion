@@ -13,7 +13,8 @@ public class EffectManager
     private readonly string modId;
 
     private readonly List<BotanicalEffect> effects = new();
-    private readonly Dictionary<string, BotanicalEffect> effectsById = new();
+    private readonly Dictionary<string, BotanicalEffect> effectsById =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<BotanicalEffect>> effectsByItemId = new(StringComparer.OrdinalIgnoreCase);
 
     private bool wasEating;
@@ -39,11 +40,10 @@ public class EffectManager
     {
         ArgumentNullException.ThrowIfNull(effect);
 
-        if (this.effectsById.ContainsKey(effect.Id))
+        if (!this.effectsById.TryAdd(effect.Id, effect))
             throw new InvalidOperationException($"Já existe um efeito registrado com o ID '{effect.Id}'.");
 
         this.effects.Add(effect);
-        this.effectsById.Add(effect.Id, effect);
 
         foreach (string itemId in effect.TriggerItemIds)
         {

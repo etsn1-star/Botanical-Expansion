@@ -1,34 +1,51 @@
 namespace BotanicalExpansion.Abilities;
 
 using HarmonyLib;
-using Microsoft.Xna.Framework;
 using StardewModdingAPI;
+using Microsoft.Xna.Framework;
+using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
 public sealed class InsectivoraAbility : PlantAbility
 {
-    private readonly string seedId;
-    private readonly string essenceItemId;
-    private readonly InsectivoraFeedingService feedingService;
     private readonly InsectivoraHarvestGuard harvestGuard;
     private readonly InsectivoraVisualController visualController;
 
     public InsectivoraAbility(string seedId, string essenceItemId)
     {
-        this.seedId = seedId ?? throw new ArgumentNullException(nameof(seedId));
-        this.essenceItemId = string.IsNullOrWhiteSpace(essenceItemId)
-            ? throw new ArgumentNullException(nameof(essenceItemId))
-            : essenceItemId;
+        ArgumentNullException.ThrowIfNull(seedId);
+        if (string.IsNullOrWhiteSpace(essenceItemId))
+            throw new ArgumentException("Essence item ID is required.", nameof(essenceItemId));
 
-        this.feedingService = new InsectivoraFeedingService(this.essenceItemId);
-        this.harvestGuard = new InsectivoraHarvestGuard(this.seedId);
-        this.visualController = new InsectivoraVisualController(this.seedId);
+        var feedingService = new InsectivoraFeedingService(essenceItemId);
+        this.harvestGuard = new InsectivoraHarvestGuard(seedId, feedingService);
+        this.visualController = new InsectivoraVisualController(seedId);
     }
 
-    public override void RegisterEvents(IModHelper helper, IMonitor monitor)
+    public override void OnDayStarted()
     {
-        this.visualController.RegisterEvents(helper);
+        this.visualController.OnDayStarted();
+    }
+
+    public override void OnWarped(object? sender, WarpedEventArgs e)
+    {
+        this.visualController.OnWarped();
+    }
+
+    public override void OnGameUpdateTicked(object? sender, UpdateTickedEventArgs e)
+    {
+        this.visualController.OnUpdateTicked(sender, e);
+    }
+
+    public override void OnReturnedToTitle(object? sender, ReturnedToTitleEventArgs e)
+    {
+        this.visualController.OnReturnedToTitle();
+    }
+
+    public override void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
+    {
+        this.visualController.OnRenderedWorld(sender, e);
     }
 
     public override void OnDayStarted(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop)
@@ -68,8 +85,8 @@ public sealed class InsectivoraAbility : PlantAbility
 
     public override void ApplyPatches(IModHelper helper, IMonitor monitor, string modId)
     {
-        var harmony = new Harmony(modId);
-        this.harvestGuard.Apply(harmony);
-        this.visualController.ApplyPatches(harmony, modId);
+        var harmony = new Harmony($"{modId}.Insectivora");
+        this.harvestGuard.Apply(harmony, monitor);
+        this.visualController.ApplyPatches(harmony, modId, monitor);
     }
 }

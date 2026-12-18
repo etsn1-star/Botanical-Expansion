@@ -1,12 +1,9 @@
 
 namespace BotanicalExpansion.Abilities;
 
-using System.Globalization;
-using System.Reflection;
 using BotanicalExpansion.EnvironmentalEffects;
-using HarmonyLib;
+using System.Globalization;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -32,33 +29,6 @@ public sealed class LunariaAbility : PlantAbility
     private const double NightStartMinutes = 1080.0;
     private const double DayEndMinutes = 1560.0;
 
-    private const int RowHeight = 32;
-
-    private static readonly PropertyInfo? TextureProp =
-        typeof(Crop).GetProperty(
-            "Texture",
-            BindingFlags.Instance |
-            BindingFlags.Public |
-            BindingFlags.NonPublic);
-
-    private static readonly FieldInfo? TextureField =
-        typeof(Crop).GetField(
-            "texture",
-            BindingFlags.Instance |
-            BindingFlags.Public |
-            BindingFlags.NonPublic);
-
-    private static readonly MethodInfo? GetTextureMethod =
-        typeof(Crop).GetMethod(
-            "GetTexture",
-            BindingFlags.Instance |
-            BindingFlags.Public |
-            BindingFlags.NonPublic,
-            Type.EmptyTypes);
-
-    private static string? trackedSeedId;
-    private static string? trackedModId;
-
     private readonly string seedId;
 
     public LunariaAbility(string seedId)
@@ -66,15 +36,6 @@ public sealed class LunariaAbility : PlantAbility
         this.seedId = seedId
             ?? throw new ArgumentNullException(nameof(seedId));
 
-        trackedSeedId = this.seedId;
-    }
-
-    public override void RegisterEvents(
-        IModHelper helper,
-        IMonitor monitor)
-    {
-        // O UpdateTicked é distribuído pelo EventManager.
-        helper.Events.GameLoop.DayEnding += this.OnDayEnding;
     }
 
     public override void OnDayStarted(
@@ -148,7 +109,7 @@ public sealed class LunariaAbility : PlantAbility
         SetLastRecordedMinute(crop, currentMinutes);
     }
 
-    private void OnDayEnding(
+    public override void OnDayEnding(
         object? sender,
         DayEndingEventArgs e)
     {
@@ -269,48 +230,7 @@ public sealed class LunariaAbility : PlantAbility
         IMonitor monitor,
         string modId)
     {
-        trackedSeedId = this.seedId;
-        trackedModId = modId;
-
-        var harmony = new Harmony(modId);
-
-        harmony.Patch(
-            original: AccessTools.Method(
-                typeof(Crop),
-                nameof(Crop.draw),
-                new[]
-                {
-                    typeof(SpriteBatch),
-                    typeof(Vector2),
-                    typeof(Color),
-                    typeof(float)
-                }),
-            prefix: new HarmonyMethod(
-                typeof(LunariaAbility),
-                nameof(Crop_Draw_Prefix)),
-            postfix: new HarmonyMethod(
-                typeof(LunariaAbility),
-                nameof(Crop_Draw_Postfix)));
-
-        harmony.Patch(
-            original: AccessTools.Method(
-                typeof(HoeDirt),
-                nameof(HoeDirt.performUseAction),
-                new[] { typeof(Vector2) }),
-            prefix: new HarmonyMethod(
-                typeof(LunariaAbility),
-                nameof(HoeDirt_PerformUseAction_Prefix)));
-    }
-
-    private static bool IsNightActive(
-        Crop crop,
-        GameLocation location,
-        Vector2 tile)
-    {
-        return EnvironmentalEffectManager.Instance?
-            .IsNightFor(crop, location, tile)
-            ?? (Game1.timeOfDay >=
-                EnvironmentalEffectManager.NightStartTime);
+        LunariaPatches.Apply(monitor, modId, this.seedId);
     }
 
     private static float GetProgress(Crop crop)
@@ -410,165 +330,5 @@ public sealed class LunariaAbility : PlantAbility
             + Math.Clamp(fractionalMinute, 0.0, 10.0);
     }
 
-    private static Texture2D? TryGetCropTexture(Crop crop)
-    {
-        if (!string.IsNullOrWhiteSpace(trackedModId))
-        {
-            try
-            {
-                return Game1.content.Load<Texture2D>(
-                    $"{trackedModId}/Lunaria_planta");
-            }
-            catch
-            {
-                // Continua tentando obter a textura da instância.
-            }
-        }
 
-        try
-        {
-            if (TextureProp?.GetValue(crop) is Texture2D propTex)
-                return propTex;
-
-            if (TextureField?.GetValue(crop) is Texture2D fieldTex)
-                return fieldTex;
-
-            if (GetTextureMethod?.Invoke(crop, null) is Texture2D methodTex)
-                return methodTex;
-        }
-        catch
-        {
-            return null;
-        }
-
-        return null;
-    }
-
-    private static Rectangle ClampSourceRect(
-        Rectangle rect,
-        Texture2D texture)
-    {
-        int width = Math.Clamp(
-            rect.Width,
-            1,
-            texture.Width);
-
-        int height = Math.Clamp(
-            rect.Height,
-            1,
-            texture.Height);
-
-        int x = Math.Clamp(
-            rect.X,
-            0,
-            Math.Max(0, texture.Width - width));
-
-        int y = Math.Clamp(
-            rect.Y,
-            0,
-            Math.Max(0, texture.Height - height));
-
-        return new Rectangle(x, y, width, height);
-    }
-
-    private static void Crop_Draw_Prefix(
-        Crop __instance,
-        Vector2 tileLocation,
-        out Rectangle __state)
-    {
-        __state = __instance.sourceRect;
-
-        if (trackedSeedId == null
-            || __instance.netSeedIndex.Value != trackedSeedId)
-        {
-            return;
-        }
-
-        Texture2D? texture = TryGetCropTexture(__instance);
-
-        if (texture == null
-            || texture.Width <= 0
-            || texture.Height <= 0)
-        {
-            return;
-        }
-
-        GameLocation? location = Game1.currentLocation;
-
-        if (location == null)
-            return;
-
-        bool isNight = IsNightActive(
-            __instance,
-            location,
-            tileLocation);
-
-        Rectangle rect = ClampSourceRect(
-            __instance.sourceRect,
-            texture);
-
-        if (!isNight
-            && texture.Height >= RowHeight * 2
-            && rect.Y < RowHeight)
-        {
-            rect.Y = Math.Clamp(
-                rect.Y + RowHeight,
-                0,
-                texture.Height - rect.Height);
-        }
-
-        __instance.sourceRect = rect;
-    }
-
-    private static void Crop_Draw_Postfix(
-        Crop __instance,
-        Rectangle __state)
-    {
-        if (trackedSeedId == null
-            || __instance.netSeedIndex.Value != trackedSeedId)
-        {
-            return;
-        }
-
-        __instance.sourceRect = __state;
-    }
-
-    private static bool HoeDirt_PerformUseAction_Prefix(
-        HoeDirt __instance,
-        Vector2 tileLocation)
-    {
-        Crop? crop = __instance.crop;
-
-        if (crop == null
-            || crop.dead.Value
-            || trackedSeedId == null
-            || crop.netSeedIndex.Value != trackedSeedId)
-        {
-            return true;
-        }
-
-        if (!crop.forageCrop.Value
-            && crop.currentPhase.Value < crop.phaseDays.Count - 1)
-        {
-            return true;
-        }
-
-        GameLocation location =
-            __instance.Location ?? Game1.currentLocation;
-
-        if (location == null)
-            return true;
-
-        if (!IsNightActive(crop, location, tileLocation))
-        {
-            Game1.addHUDMessage(
-                new HUDMessage(
-                    "A Lunária permanece fechada sob a luz do dia.",
-                    HUDMessage.error_type));
-
-            return false;
-        }
-
-        return true;
-    }
 }

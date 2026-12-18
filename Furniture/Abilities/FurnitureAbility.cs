@@ -1,8 +1,9 @@
 namespace BotanicalExpansion.Furniture.Abilities;
 
-using StardewModdingAPI;
-
+/// <summary>
+/// Comportamento específico de uma definição de móvel.
+/// A infraestrutura de eventos, Harmony e interação pertence aos managers.
+/// </summary>
 public abstract class FurnitureAbility
 {
-    public virtual void RegisterEvents(IModHelper helper, IMonitor monitor, string modId) { }
 }

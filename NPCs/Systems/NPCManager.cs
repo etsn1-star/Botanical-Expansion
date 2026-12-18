@@ -8,7 +8,8 @@ using BotanicalExpansion.NPCs.Residences;
 public class NPCManager
 {
     private readonly List<BotanicalNPC> npcs = new();
-    private readonly Dictionary<string, BotanicalNPC> npcsById = new();
+    private readonly Dictionary<string, BotanicalNPC> npcsById =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<BotanicalNPC> NPCs => this.npcs;
 
@@ -38,8 +39,14 @@ public class NPCManager
         this.npcs.Add(npc);
     }
 
-    public bool TryGetNPC(string id, out BotanicalNPC? npc)
+    public bool TryGetNPC(string? id, out BotanicalNPC? npc)
     {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            npc = null;
+            return false;
+        }
+
         return this.npcsById.TryGetValue(id, out npc);
     }
 }

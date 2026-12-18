@@ -1,6 +1,7 @@
 namespace BotanicalExpansion.Abilities;
 
 using HarmonyLib;
+using StardewModdingAPI;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Characters;
@@ -8,38 +9,62 @@ using StardewValley.TerrainFeatures;
 
 public sealed class InsectivoraHarvestGuard
 {
-    private static string? trackedSeedId;
+    private static InsectivoraHarvestGuard? activeInstance;
 
-    public InsectivoraHarvestGuard(string seedId)
+    private readonly string seedId;
+    private readonly InsectivoraFeedingService feedingService;
+
+    public InsectivoraHarvestGuard(
+        string seedId,
+        InsectivoraFeedingService feedingService)
     {
-        trackedSeedId = seedId ?? throw new ArgumentNullException(nameof(seedId));
+        this.seedId = string.IsNullOrWhiteSpace(seedId)
+            ? throw new ArgumentException("Seed ID is required.", nameof(seedId))
+            : seedId;
+        this.feedingService = feedingService
+            ?? throw new ArgumentNullException(nameof(feedingService));
+        activeInstance = this;
     }
 
-    public void Apply(Harmony harmony)
+    public void Apply(Harmony harmony, IMonitor monitor)
     {
-        harmony.Patch(
-            original: AccessTools.Method(typeof(Crop), nameof(Crop.harvest), new[]
-            {
-                typeof(int),
-                typeof(int),
-                typeof(HoeDirt),
-                typeof(JunimoHarvester),
-                typeof(bool)
-            }),
-            prefix: new HarmonyMethod(typeof(InsectivoraHarvestGuard), nameof(Crop_Harvest_Prefix))
-        );
+        ArgumentNullException.ThrowIfNull(harmony);
+        ArgumentNullException.ThrowIfNull(monitor);
+
+        var harvestMethod = AccessTools.Method(typeof(Crop), nameof(Crop.harvest), new[]
+        {
+            typeof(int),
+            typeof(int),
+            typeof(HoeDirt),
+            typeof(JunimoHarvester),
+            typeof(bool)
+        });
+        var performUseAction = AccessTools.Method(
+            typeof(HoeDirt),
+            nameof(HoeDirt.performUseAction),
+            new[] { typeof(Vector2) });
+
+        if (harvestMethod == null || performUseAction == null)
+        {
+            monitor.Log(
+                "Não foi possível localizar os métodos de colheita/interação da Insectivora; seus bloqueios foram desativados.",
+                LogLevel.Error);
+            return;
+        }
 
         harmony.Patch(
-            original: AccessTools.Method(typeof(HoeDirt), nameof(HoeDirt.performUseAction), new[] { typeof(Vector2) }),
-            prefix: new HarmonyMethod(typeof(InsectivoraHarvestGuard), nameof(HoeDirt_PerformUseAction_Prefix))
-        );
+            original: harvestMethod,
+            prefix: new HarmonyMethod(typeof(InsectivoraHarvestGuard), nameof(Crop_Harvest_Prefix)));
+        harmony.Patch(
+            original: performUseAction,
+            prefix: new HarmonyMethod(typeof(InsectivoraHarvestGuard), nameof(HoeDirt_PerformUseAction_Prefix)));
     }
 
     public static bool IsTargetCrop(Crop? crop)
     {
         return crop != null
-            && trackedSeedId != null
-            && crop.netSeedIndex.Value == trackedSeedId;
+            && activeInstance != null
+            && crop.netSeedIndex.Value == activeInstance.seedId;
     }
 
     private static bool Crop_Harvest_Prefix(Crop __instance, ref bool __result)
@@ -70,7 +95,12 @@ public sealed class InsectivoraHarvestGuard
 
         GameLocation location = __instance.Location ?? Game1.currentLocation;
         Farmer player = Game1.player;
-        var feedingService = new InsectivoraFeedingService(crop.indexOfHarvest.Value);
+        InsectivoraFeedingService? feedingService = activeInstance?.feedingService;
+        if (feedingService == null)
+        {
+            __result = false;
+            return false;
+        }
 
         if (state.Stage == InsectivoraStage.AwaitingFeeding)
         {

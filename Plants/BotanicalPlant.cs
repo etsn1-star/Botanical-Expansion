@@ -53,7 +53,7 @@ public abstract class BotanicalPlant
         // Produtos repetidos pelo mesmo ID são incluídos apenas uma vez (ex.: produto-base
         // também listado na tabela de colheita aleatória).
         var outputs = new List<HarvestData>();
-        var knownIds = new HashSet<string>(StringComparer.Ordinal);
+        var knownIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         AddOutput(this.Harvest);
 

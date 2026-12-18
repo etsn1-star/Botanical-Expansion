@@ -21,6 +21,8 @@ public sealed class InsectivoraVisualController
     private readonly AnimationManager animationManager;
     private readonly SheetAnimationSpec mouthAndDigestionSpec;
     private readonly Dictionary<(string LocationName, Vector2 Tile), AnimationState> visualStates = new();
+    private readonly HashSet<(string LocationName, Vector2 Tile)> seenKeys = new();
+    private readonly List<(string LocationName, Vector2 Tile)> staleKeys = new();
 
     private Texture2D? cachedDigestionSheet;
     private bool triedLoadingDigestionSheet;
@@ -41,46 +43,67 @@ public sealed class InsectivoraVisualController
         activeInstance = this;
     }
 
-    public void RegisterEvents(IModHelper helper)
+    public void ApplyPatches(Harmony harmony, string modId, StardewModdingAPI.IMonitor monitor)
     {
-        helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
-        helper.Events.Display.RenderedWorld += this.OnRenderedWorld;
-        helper.Events.GameLoop.DayStarted += this.OnDayStarted;
-    }
-
-    public void ApplyPatches(Harmony harmony, string modId)
-    {
+        ArgumentNullException.ThrowIfNull(harmony);
+        ArgumentNullException.ThrowIfNull(monitor);
         trackedModId = modId;
 
+        var cropDraw = AccessTools.Method(typeof(Crop), nameof(Crop.draw), new[]
+        {
+            typeof(SpriteBatch),
+            typeof(Vector2),
+            typeof(Color),
+            typeof(float)
+        });
+
+        if (cropDraw == null)
+        {
+            monitor.Log(
+                "Não foi possível localizar Crop.draw para a animação da Insectivora.",
+                StardewModdingAPI.LogLevel.Error);
+            return;
+        }
+
         harmony.Patch(
-            original: AccessTools.Method(typeof(Crop), nameof(Crop.draw), new[]
-            {
-                typeof(SpriteBatch),
-                typeof(Vector2),
-                typeof(Color),
-                typeof(float)
-            }),
-            prefix: new HarmonyMethod(typeof(InsectivoraVisualController), nameof(Crop_Draw_Prefix))
-        );
+            original: cropDraw,
+            prefix: new HarmonyMethod(typeof(InsectivoraVisualController), nameof(Crop_Draw_Prefix)));
     }
 
-    private void OnDayStarted(object? sender, DayStartedEventArgs e)
+    public void OnDayStarted()
     {
         this.visualStates.Clear();
+        this.seenKeys.Clear();
+        this.staleKeys.Clear();
     }
 
-    private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
+    public void OnWarped()
     {
-        if (!Context.IsWorldReady || Game1.currentLocation == null || trackedSeedId == null)
+        // As chaves incluem o mapa; limpar no warp evita reter estados de locais visitados.
+        this.OnDayStarted();
+    }
+
+    public void OnReturnedToTitle()
+    {
+        this.OnDayStarted();
+    }
+
+    public void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
+    {
+        if (!Context.IsWorldReady || trackedSeedId == null)
+            return;
+
+        // Capture a propriedade anulável uma única vez. Game1.currentLocation pode
+        // mudar entre leituras durante transições de mapa.
+        GameLocation? location = Game1.currentLocation;
+        if (location == null)
             return;
 
         double elapsedMs = Game1.currentGameTime.ElapsedGameTime.TotalMilliseconds;
         if (elapsedMs <= 0.0)
             return;
-
-        GameLocation location = Game1.currentLocation;
         Vector2 cursorTile = Game1.currentCursorTile;
-        HashSet<(string LocationName, Vector2 Tile)> seenKeys = new();
+        this.seenKeys.Clear();
 
         foreach (KeyValuePair<Vector2, TerrainFeature> pair in location.terrainFeatures.Pairs)
         {
@@ -92,7 +115,7 @@ public sealed class InsectivoraVisualController
 
             Vector2 tile = pair.Key;
             var key = (location.NameOrUniqueName, tile);
-            seenKeys.Add(key);
+            this.seenKeys.Add(key);
 
             bool isAdult = dirt.crop.currentPhase.Value >= Math.Max(0, dirt.crop.phaseDays.Count - 1);
             InsectivoraState state = InsectivoraState.Load(dirt.crop, isAdult);
@@ -125,22 +148,29 @@ public sealed class InsectivoraVisualController
             this.animationManager.Update(animState, elapsedMs);
         }
 
-        List<(string LocationName, Vector2 Tile)> toRemove = this.visualStates.Keys
-            .Where(k => k.LocationName == location.NameOrUniqueName && !seenKeys.Contains(k))
-            .ToList();
-
-        foreach (var staleKey in toRemove)
+        this.staleKeys.Clear();
+        foreach (var key in this.visualStates.Keys)
         {
-            this.visualStates.Remove(staleKey);
+            if (key.LocationName == location.NameOrUniqueName
+                && !this.seenKeys.Contains(key))
+            {
+                this.staleKeys.Add(key);
+            }
         }
+
+        foreach (var staleKey in this.staleKeys)
+            this.visualStates.Remove(staleKey);
     }
 
-    private void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
+    public void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
     {
-        if (!Context.IsWorldReady || Game1.currentLocation == null || trackedSeedId == null)
+        if (!Context.IsWorldReady || trackedSeedId == null)
             return;
 
-        GameLocation location = Game1.currentLocation;
+        GameLocation? location = Game1.currentLocation;
+        if (location == null)
+            return;
+
         SpriteBatch batch = e.SpriteBatch;
 
         foreach (KeyValuePair<Vector2, TerrainFeature> pair in location.terrainFeatures.Pairs)

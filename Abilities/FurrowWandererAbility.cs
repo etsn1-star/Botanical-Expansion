@@ -3,7 +3,6 @@ namespace BotanicalExpansion.Abilities;
 
 using BotanicalExpansion.Systems;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -109,43 +108,31 @@ public class FurrowWandererAbility : PlantAbility
     private readonly string plantId;
 
     private readonly AnimationManager animation = new();
-
+    private readonly FurrowWandererRenderer renderer;
     private readonly List<Wanderer> active = new();
+    private readonly List<FurrowWandererRenderState> renderStates = new();
 
-    private IModHelper? helper;
     private IMonitor? monitor;
-
-    private Texture2D? sheet;
-    private bool sheetFailed;
 
     public FurrowWandererAbility(string seedId, string plantId)
     {
         this.seedId = seedId;
         this.plantId = plantId;
+        this.renderer = new FurrowWandererRenderer(this.animation);
     }
 
     // ------------------------------------------------------------
     // Registro de eventos
     // ------------------------------------------------------------
 
-    public override void RegisterEvents(
+    public override void ApplyPatches(
         IModHelper helper,
-        IMonitor monitor)
+        IMonitor monitor,
+        string modId)
     {
-        this.helper = helper;
+        // Inicializa dependências. O carregamento da textura ocorre via AssetManager.
         this.monitor = monitor;
-
-        helper.Events.Player.Warped += this.HandleWarped;
-
-        helper.Events.GameLoop.UpdateTicked += this.HandleTick;
-
-        helper.Events.GameLoop.DayEnding += this.HandleDayEnding;
-
-        helper.Events.GameLoop.ReturnedToTitle +=
-            this.HandleReturnedToTitle;
-
-        helper.Events.Display.RenderedWorld +=
-            this.HandleRenderedWorld;
+        this.renderer.Configure(monitor, modId, this.plantId);
     }
 
     public override void OnDayStarted(
@@ -166,7 +153,7 @@ public class FurrowWandererAbility : PlantAbility
     // Eventos
     // ------------------------------------------------------------
 
-    private void HandleWarped(object? sender, WarpedEventArgs e)
+    public override void OnWarped(object? sender, WarpedEventArgs e)
     {
         if (!Context.IsMainPlayer || !e.IsLocalPlayer)
             return;
@@ -180,7 +167,7 @@ public class FurrowWandererAbility : PlantAbility
             this.StartDailyActivity(farm);
     }
 
-    private void HandleTick(
+    public override void OnGameUpdateTicked(
         object? sender,
         UpdateTickedEventArgs e)
     {
@@ -195,62 +182,45 @@ public class FurrowWandererAbility : PlantAbility
             Game1.currentGameTime?.ElapsedGameTime.TotalMilliseconds
             ?? 16.67;
 
-        foreach (Wanderer wanderer in this.active.ToList())
-        {
-            this.UpdateWanderer(wanderer, elapsedMs);
-        }
+        // Atualiza de trás para frente: Finish pode remover a instância atual
+        // sem exigir uma cópia temporária da lista a cada frame.
+        for (int i = this.active.Count - 1; i >= 0; i--)
+            this.UpdateWanderer(this.active[i], elapsedMs);
     }
 
-    private void HandleDayEnding(
+    public override void OnDayEnding(
         object? sender,
         DayEndingEventArgs e)
     {
         this.FinishAll("fim do dia");
     }
 
-    private void HandleReturnedToTitle(
-    object? sender,
-    ReturnedToTitleEventArgs e)
-{
-    this.FinishAll("retorno ao título");
-    this.active.Clear();
-}
+    public override void OnReturnedToTitle(
+        object? sender,
+        ReturnedToTitleEventArgs e)
+    {
+        this.FinishAll("retorno ao título");
+        this.active.Clear();
+        this.renderStates.Clear();
+    }
 
-    private void HandleRenderedWorld(
+    public override void OnRenderedWorld(
         object? sender,
         RenderedWorldEventArgs e)
     {
+        this.renderStates.Clear();
         if (!Context.IsWorldReady || this.active.Count == 0)
-            return;
-
-        Texture2D? texture = this.GetSheet();
-
-        if (texture == null)
             return;
 
         foreach (Wanderer wanderer in this.active)
         {
-            if (wanderer.Location != Game1.currentLocation)
-                continue;
-
-            Vector2 center = Game1.GlobalToLocal(
-                Game1.viewport,
-                wanderer.Pixel + new Vector2(32f, 32f)
-            );
-
-            float depth = Math.Max(
-                0f,
-                (wanderer.Pixel.Y + TileSize) / 10000f
-            );
-
-            this.animation.Draw(
-                e.SpriteBatch,
-                texture,
-                wanderer.Animation,
-                center,
-                depth
-            );
+            this.renderStates.Add(new FurrowWandererRenderState(
+                wanderer.Location,
+                wanderer.Pixel,
+                wanderer.Animation));
         }
+
+        this.renderer.Draw(e, Game1.currentLocation, this.renderStates);
     }
 
     // ------------------------------------------------------------
@@ -331,8 +301,8 @@ public class FurrowWandererAbility : PlantAbility
 
     private void FinishAll(string reason)
     {
-        foreach (Wanderer wanderer in this.active.ToList())
-            this.Finish(wanderer, reason);
+        for (int i = this.active.Count - 1; i >= 0; i--)
+            this.Finish(this.active[i], reason);
     }
 
     private void Finish(Wanderer wanderer, string reason)
@@ -903,34 +873,5 @@ public class FurrowWandererAbility : PlantAbility
         };
     }
 
-    // ------------------------------------------------------------
-    // Spritesheet
-    // ------------------------------------------------------------
 
-    private Texture2D? GetSheet()
-    {
-        if (this.sheet == null
-            && !this.sheetFailed
-            && this.helper != null)
-        {
-            try
-            {
-                this.sheet = this.helper.ModContent.Load<Texture2D>(
-                    $"assets/{this.plantId}_planta.png"
-                );
-            }
-            catch (Exception ex)
-            {
-                this.sheetFailed = true;
-
-                this.monitor?.Log(
-                    $"[FurrowWanderer] Falha ao carregar "
-                    + $"o spritesheet: {ex.Message}",
-                    LogLevel.Error
-                );
-            }
-        }
-
-        return this.sheet;
-    }
 }

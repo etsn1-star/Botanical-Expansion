@@ -3,6 +3,7 @@ namespace BotanicalExpansion.Abilities;
 using BotanicalExpansion.Systems;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
+using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.TerrainFeatures;
 
@@ -98,11 +99,35 @@ public abstract class PlantAbility
     /// </summary>
     public abstract void OnDayStarted(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop);
 
-    /// <summary>
-    /// Permite que uma habilidade registre eventos próprios do SMAPI (ex.: Player.Warped, renderização)
-    /// quando a lógica por cultivo de OnDayStarted/OnUpdateTicked não basta. Por padrão não faz nada.
-    /// </summary>
-    public virtual void RegisterEvents(IModHelper helper, IMonitor monitor)
+    /// <summary>Chamado uma vez pelo EventManager quando o dia começa.</summary>
+    public virtual void OnDayStarted()
+    {
+    }
+
+    /// <summary>Retorna true quando a habilidade consumiu a entrada do jogador.</summary>
+    public virtual bool OnButtonPressed(object? sender, ButtonPressedEventArgs e)
+    {
+        return false;
+    }
+
+    public virtual void OnDayEnding(object? sender, DayEndingEventArgs e)
+    {
+    }
+
+    public virtual void OnWarped(object? sender, WarpedEventArgs e)
+    {
+    }
+
+    public virtual void OnReturnedToTitle(object? sender, ReturnedToTitleEventArgs e)
+    {
+    }
+
+    public virtual void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
+    {
+    }
+
+    /// <summary>Atualização por frame; diferente de OnUpdateTicked, não é limitada a intervalos de 30 ticks.</summary>
+    public virtual void OnGameUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
     }
 
@@ -114,8 +139,8 @@ public abstract class PlantAbility
     {
     }
     public virtual void OnUpdateTicked(GameLocation location, Vector2 tile, HoeDirt dirt, Crop crop)
-{
-}
+    {
+    }
 }
 
 

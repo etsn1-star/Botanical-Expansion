@@ -33,22 +33,6 @@ public class NPCAssetManager
 
         helper.Events.Content.AssetRequested += this.OnAssetRequested;
 
-        helper.ConsoleCommands.Add("check_npc", "Verifica diálogo do NPC", (_, args) =>
-{
-    NPC npc = Game1.getCharacterFromName("BotanicalBrother");
-    if (npc == null)
-    {
-        this.monitor.Log("NPC não encontrado no mundo!", LogLevel.Error);
-        return;
-    }
-
-    this.monitor.Log($"Local: {npc.currentLocation?.Name}, Tile: {npc.Tile}, Invisible: {npc.IsInvisible}, CanSocialize: {npc.CanSocialize}", LogLevel.Info);
-    this.monitor.Log($"Qtd diálogos carregados: {npc.Dialogue?.Count ?? 0}", LogLevel.Info);
-
-    if (npc.Dialogue != null)
-        foreach (var pair in npc.Dialogue)
-            this.monitor.Log($"  [{pair.Key}] = {pair.Value}", LogLevel.Info);
-});
 
     }
 
@@ -222,6 +206,11 @@ public class NPCAssetManager
             this.monitor.Log($"[NPC] Arquivo NÃO ENCONTRADO: {fullPath}", LogLevel.Warn);
             return null;
         }
+
+        // Arquivos vazios são placeholders válidos para diálogos/agendas ainda não escritos.
+        // Não os encaminha ao desserializador para evitar warnings falsos no log.
+        if (new FileInfo(fullPath).Length == 0)
+            return null;
 
         try
         {

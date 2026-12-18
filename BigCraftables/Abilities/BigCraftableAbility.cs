@@ -1,24 +1,10 @@
 namespace BotanicalExpansion.BigCraftables.Abilities;
 
-using Microsoft.Xna.Framework;
-using StardewModdingAPI;
-using StardewValley;
-
 /// <summary>
-/// Comportamentos opcionais de um Big Craftable registrado pelo mod.
-/// No jogo, Big Craftables continuam sendo representados por StardewValley.Object;
-/// a categoria do item é definida pelos dados e pelo tipo (BC), não por esta classe C#.
+/// Tipo-base para configurações/comportamentos específicos de Big Craftables.
+/// Os callbacks de ciclo de vida foram removidos porque nenhum manager os despachava;
+/// a lógica atualmente usada pelo Ídolo Lunar é consultada pelo MoonlightEffect.
 /// </summary>
 public abstract class BigCraftableAbility
 {
-    public virtual void RegisterEvents(IModHelper helper, IMonitor monitor) { }
-
-    public virtual void OnDayStarted(GameLocation location, Vector2 tile, StardewValley.Object placedBigCraftable) { }
-
-    public virtual void OnUpdateTicked(GameLocation location, Vector2 tile, StardewValley.Object placedBigCraftable) { }
-
-    public virtual bool OnInteract(GameLocation location, Vector2 tile, StardewValley.Object placedBigCraftable, Farmer player)
-    {
-        return false;
-    }
 }

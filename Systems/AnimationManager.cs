@@ -180,6 +180,14 @@ public class AnimationManager
         if (elapsedMs <= 0)
             return;
 
+        // Estados ociosos não acumulam tempo nem mantêm uma faixa de spritesheet ativa.
+        if (state.Mode == AnimationMode.Idle)
+        {
+            state.ElapsedMs = 0;
+            state.ActiveSheetSpec = null;
+            return;
+        }
+
         if (state.Mode == AnimationMode.Walk)
         {
             state.ElapsedMs += elapsedMs;
@@ -233,8 +241,11 @@ public class AnimationManager
 
                     if (state.Frame >= lastFrame)
                     {
-                        state.Frame = lastFrame;
+                        // A pose fechada volta a ser desenhada pelo sprite base vanilla.
+                        // Reiniciar o frame permite que um próximo hover abra a boca desde o início.
+                        state.Frame = 0;
                         state.ElapsedMs = 0;
+                        state.ActiveSheetSpec = null;
                         state.Mode = AnimationMode.Idle;
                     }
                     break;

@@ -15,7 +15,6 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley.GameData.BigCraftables;
 using StardewValley.GameData.Crops;
-using StardewValley.GameData.Furniture;
 using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using xTile.Layers;
@@ -51,7 +50,41 @@ public class AssetManager
         this.shopManager = shopManager;
         this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
 
+        this.ValidateObjectAssetIds();
         this.helper.Events.Content.AssetRequested += this.OnAssetRequested;
+    }
+
+
+    /// <summary>
+    /// Todas as sementes, colheitas e objetos comuns compartilham Data/Objects.
+    /// Detecta colisões entre catálogos antes que uma definição sobrescreva outra silenciosamente.
+    /// </summary>
+    private void ValidateObjectAssetIds()
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void Add(string id, string source)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                throw new InvalidOperationException($"ID vazio ao registrar {source} em Data/Objects.");
+
+            if (!ids.Add(id))
+            {
+                throw new InvalidOperationException(
+                    $"Colisão de ID em Data/Objects: '{id}' aparece mais de uma vez. " +
+                    "Cada semente, produto de colheita e objeto precisa ter um ID único.");
+            }
+        }
+
+        foreach (BotanicalPlant plant in this.plantManager.Plants)
+        {
+            Add(plant.SeedId, $"semente da planta {plant.Id}");
+            foreach (HarvestData harvest in plant.HarvestOutputs)
+                Add(harvest.Id, $"colheita da planta {plant.Id}");
+        }
+
+        foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
+            Add(botanicalObject.Id, "objeto comum");
     }
 
     private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
@@ -89,24 +122,30 @@ public class AssetManager
         {
             e.Edit(asset =>
             {
-                var furnitureData = asset.AsDictionary<string, FurnitureData>().Data;
+                // Stardew Valley 1.6 mantém Data/Furniture como dicionário
+                // string -> string. O modelo FurnitureData pertence à migração 1.7.
+                var furnitureData = asset.AsDictionary<string, string>().Data;
 
                 foreach (BotanicalFurniture botanicalFurniture in this.furnitureManager.Furniture)
                 {
                     FurnitureItemData item = botanicalFurniture.Item;
-                    string textureKey = item.TextureAssetSuffix ?? $"{item.Id}_furniture";
+                    string textureAssetName = this.GetFurnitureTextureAssetName(item);
 
-                    furnitureData[item.Id] = new FurnitureData
+                    furnitureData[item.Id] = string.Join("/", new[]
                     {
-                        Id = item.Id,
-                        Name = item.Id,
-                        DisplayName = item.DisplayName,
-                        Description = item.Description,
-                        Type = item.Type,
-                        Price = item.Price,
-                        Texture = $"{modId}/{textureKey}",
-                        Rotations = item.Rotations
-                    };
+                        item.Id,
+                        item.Type,
+                        FormatFurnitureSize(item.TextureSize),
+                        FormatFurnitureSize(item.BoundingBoxSize),
+                        item.Rotations.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        item.PlacementRestriction.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        item.DisplayName,
+                        item.SpriteIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        textureAssetName,
+                        item.ExcludeFromRandomSale ? "true" : "false",
+                        item.ContextTags ?? string.Empty
+                    });
                 }
             });
         }
@@ -323,6 +362,18 @@ public class AssetManager
         // 7. Carrega os PNGs das plantas, animações, Big Craftables, Objetos e Furniture
         else
         {
+            if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/LunarLotus_camadas"))
+            {
+                e.LoadFromModFile<Texture2D>("assets/LunarLotus_camadas.png", AssetLoadPriority.Medium);
+                return;
+            }
+
+            if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/LunarLotus_rebrota"))
+            {
+                e.LoadFromModFile<Texture2D>("assets/LunarLotus_rebrota.png", AssetLoadPriority.Medium);
+                return;
+            }
+
             if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{InsectivoraVisualController.DigestionSheetAssetSuffix}"))
             {
                 e.LoadFromModFile<Texture2D>(
@@ -376,20 +427,40 @@ public class AssetManager
                 }
             }
 
-            foreach (BotanicalFurniture furniture in this.furnitureManager.Furniture)
-            {
-                string textureKey = furniture.Item.TextureAssetSuffix ?? $"{furniture.Id}_furniture";
-                if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{textureKey}"))
-                {
-                    e.LoadFromModFile<Texture2D>($"assets/{textureKey}.png", AssetLoadPriority.Medium);
-                    return;
-                }
-            }
+            // Os Furniture usam a chave gerenciada pelo SMAPI, obtida por
+            // ModContent.GetInternalAssetName. O pipeline do SMAPI resolve o PNG
+            // diretamente a partir do arquivo do mod; não registre uma segunda
+            // chave manual no formato "<UniqueID>/<arquivo>".
 
             // 8. Carrega os ícones dos efeitos por convenção de nome.
             if (this.TryLoadEffectIcon(e, modId))
                 return;
         }
+    }
+
+
+    private static string FormatFurnitureSize(Microsoft.Xna.Framework.Point? size)
+    {
+        if (size == null)
+            return "-1";
+
+        return size.Value.X.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " "
+            + size.Value.Y.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static string GetFurnitureTextureKey(FurnitureItemData item)
+    {
+        return item.TextureAssetSuffix ?? $"{item.Id}_furniture";
+    }
+
+    private string GetFurnitureTextureAssetName(FurnitureItemData item)
+    {
+        // Data/Furniture guarda o nome do asset que o próprio jogo vai carregar.
+        // No SMAPI 4.x, GetActualAssetKey foi substituído por
+        // GetInternalAssetName; Name fornece a chave textual completa.
+        string textureFilePath = $"assets/{GetFurnitureTextureKey(item)}.png";
+        return this.helper.ModContent.GetInternalAssetName(textureFilePath).Name;
     }
 
     private bool TryGetShopForMapAsset(IAssetName assetName, out BotanicalShop? matchingShop)

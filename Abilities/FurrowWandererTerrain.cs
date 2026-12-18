@@ -123,7 +123,7 @@ internal static class FurrowWandererTerrain
         {
             // Somente objetos gerados pelo próprio jogo podem ser removidos.
             // Objetos colocados pelo jogador são preservados.
-            if (!obj.isSpawnedObject.Value)
+            if (!obj.IsSpawnedObject)
                 return TileStatus.Blocked;
 
             if (obj.IsWeeds())
