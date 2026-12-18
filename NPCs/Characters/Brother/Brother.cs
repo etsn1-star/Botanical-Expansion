@@ -17,7 +17,7 @@ public class Brother : BotanicalNPC
             id: NpcId,
             definition: new NPCDefinition(
                 identity: new NPCIdentityData(
-                    displayName: "Irmão", // TODO: Nome de exibição definitivo do irmão
+                    displayName: "Silas",
                     gender: Gender.Male,
                     canBeRomanced: true,
                     birthdayRule: NPCBirthdayRule.OnUnlock // aniversário = dia em que surgiu no mundo

@@ -1,0 +1,22 @@
+--- a/NPCs/Storyline/EntomologicalFertilizerQuestManager.cs
++++ b/NPCs/Storyline/EntomologicalFertilizerQuestManager.cs
+@@ -94,7 +94,7 @@
+         {
+             player.addQuest(QuestId);
+ 
+-            if (IsQuestActive(player) || HasCompletedQuest(player))
++            if (GetQuestActiveStatus(player) == true || HasCompletedQuest(player))
+             {
+                 player.mailReceived.Add(QuestStartedFlag);
+                 this.monitor.Log("Missão de pesquisa entomológica adicionada ao diário.", LogLevel.Debug);
+--- a/Abilities/FurrowWandererTerrain.cs
++++ b/Abilities/FurrowWandererTerrain.cs
+@@ -123,7 +123,7 @@
+         {
+             // Somente objetos gerados pelo próprio jogo podem ser removidos.
+             // Objetos colocados pelo jogador são preservados.
+-            if (!obj.isSpawnedObject.Value)
++            if (!obj.IsSpawnedObject)
+                 return TileStatus.Blocked;
+ 
+             if (obj.IsWeeds())

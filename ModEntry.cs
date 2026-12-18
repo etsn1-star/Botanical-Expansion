@@ -1,10 +1,10 @@
-
 namespace BotanicalExpansion;
 
 using BotanicalExpansion.Abilities;
 using BotanicalExpansion.EnvironmentalEffects;
 using BotanicalExpansion.NPCs.Storyline;
 using BotanicalExpansion.NPCs.Systems;
+using BotanicalExpansion.Objects;
 using BotanicalExpansion.Plants;
 using BotanicalExpansion.Shops;
 using BotanicalExpansion.Systems;
@@ -18,6 +18,8 @@ public class ModEntry : Mod
 
     private AssetManager assetManager = null!;
     private BigCraftableManager bigCraftableManager = null!;
+    private ObjectManager objectManager = null!;
+    private FurnitureManager furnitureManager = null!;
     private ShopManager shopManager = null!;
     private BarterManager barterManager = null!;
     private ShopMenuBarterIntegration shopMenuBarterIntegration = null!;
@@ -26,6 +28,7 @@ public class ModEntry : Mod
 
     private NPCManager npcManager = null!;
     private SiblingsStorylineManager siblingsStorylineManager = null!;
+    private EntomologicalFertilizerQuestManager entomologicalFertilizerQuestManager = null!;
     private NPCAssetManager npcAssetManager = null!;
     private NPCResidenceManager npcResidenceManager = null!;
 
@@ -39,6 +42,8 @@ public class ModEntry : Mod
         // Gerenciamento central das plantas e catálogos
         this.plantManager = new PlantManager();
         this.bigCraftableManager = new BigCraftableManager();
+        this.objectManager = new ObjectManager();
+        this.furnitureManager = new FurnitureManager();
 
         this.shopManager = new ShopManager(
             new NightSeedShop(startX: 4, endX: 6, y: 17)
@@ -53,13 +58,10 @@ public class ModEntry : Mod
             this.ModManifest,
             this.plantManager,
             this.bigCraftableManager,
+            this.objectManager,
+            this.furnitureManager,
             this.shopManager,
             this.effectManager.Effects
-        );
-
-        this.eventManager = new EventManager(
-            this.plantManager,
-            this.shopManager
         );
 
         // Escambo sequencial: máquina de estados (lógica) separada da integração com o ShopMenu (apresentação)
@@ -96,6 +98,21 @@ public class ModEntry : Mod
             helper,
             this.Monitor,
             this.npcManager
+        );
+
+        // A progressão da receita depende da amizade e da existência de Silas.
+        // O EventManager continua sendo o único ponto de registro dos eventos do SMAPI.
+        this.entomologicalFertilizerQuestManager = new EntomologicalFertilizerQuestManager(
+            this.siblingsStorylineManager,
+            this.Monitor
+        );
+
+        this.eventManager = new EventManager(
+            this.plantManager,
+            this.shopManager,
+            this.objectManager,
+            this.furnitureManager,
+            this.entomologicalFertilizerQuestManager
         );
 
         this.npcAssetManager = new NPCAssetManager(

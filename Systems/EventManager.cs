@@ -1,6 +1,8 @@
-
 namespace BotanicalExpansion.Systems;
 
+using BotanicalExpansion.Furniture;
+using BotanicalExpansion.NPCs.Storyline;
+using BotanicalExpansion.Objects;
 using BotanicalExpansion.Plants;
 using BotanicalExpansion.Shops;
 using Microsoft.Xna.Framework;
@@ -13,15 +15,29 @@ public class EventManager
 {
     private readonly PlantManager plantManager;
     private readonly ShopManager shopManager;
+    private readonly ObjectManager objectManager;
+    private readonly FurnitureManager furnitureManager;
+    private readonly EntomologicalFertilizerQuestManager fertilizerQuestManager;
     private IMonitor? monitor;
+    private IModHelper? helper;
 
-    public EventManager(PlantManager plantManager, ShopManager shopManager)
+    public EventManager(
+        PlantManager plantManager,
+        ShopManager shopManager,
+        ObjectManager objectManager,
+        FurnitureManager furnitureManager,
+        EntomologicalFertilizerQuestManager fertilizerQuestManager)
     {
         this.plantManager = plantManager
             ?? throw new ArgumentNullException(nameof(plantManager));
-
         this.shopManager = shopManager
             ?? throw new ArgumentNullException(nameof(shopManager));
+        this.objectManager = objectManager
+            ?? throw new ArgumentNullException(nameof(objectManager));
+        this.furnitureManager = furnitureManager
+            ?? throw new ArgumentNullException(nameof(furnitureManager));
+        this.fertilizerQuestManager = fertilizerQuestManager
+            ?? throw new ArgumentNullException(nameof(fertilizerQuestManager));
     }
 
     public void RegisterEvents(
@@ -30,15 +46,44 @@ public class EventManager
         string modId)
     {
         this.monitor = monitor;
+        this.helper = helper;
 
         helper.Events.GameLoop.GameLaunched += this.OnGameLaunched;
         helper.Events.GameLoop.DayStarted += this.OnDayStarted;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
+        helper.Events.Input.ButtonPressed += this.OnButtonPressed;
 
         foreach (BotanicalPlant plant in this.plantManager.Plants)
         {
             plant.Ability?.ApplyPatches(helper, monitor, modId);
             plant.Ability?.RegisterEvents(helper, monitor);
+        }
+
+        foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
+        {
+            botanicalObject.Ability?.ApplyPatches(monitor, modId);
+        }
+
+        foreach (BotanicalFurniture botanicalFurniture in this.furnitureManager.Furniture)
+        {
+            botanicalFurniture.Ability?.RegisterEvents(helper, monitor, modId);
+        }
+    }
+
+    private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
+    {
+        if (e.IsSuppressed(e.Button))
+            return;
+
+        foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
+        {
+            // A habilidade informa se consumiu a interação. A supressão do evento
+            // permanece sob responsabilidade do gerenciador central do SMAPI.
+            if (botanicalObject.Ability?.OnButtonPressed(sender, e) == true)
+            {
+                this.helper?.Input.Suppress(e.Button);
+                return;
+            }
         }
     }
 
@@ -76,6 +121,9 @@ public class EventManager
         object? sender,
         DayStartedEventArgs e)
     {
+        // Missões são pessoais, então cada jogador verifica a própria amizade e diário.
+        this.fertilizerQuestManager.OnDayStarted();
+
         if (!Context.IsMainPlayer)
             return;
 
@@ -113,10 +161,12 @@ public class EventManager
         object? sender,
         UpdateTickedEventArgs e)
     {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer)
+        if (!Context.IsWorldReady || !e.IsMultipleOf(30))
             return;
 
-        if (!e.IsMultipleOf(30))
+        this.fertilizerQuestManager.OnUpdateTicked();
+
+        if (!Context.IsMainPlayer)
             return;
 
         Utility.ForEachLocation(location =>

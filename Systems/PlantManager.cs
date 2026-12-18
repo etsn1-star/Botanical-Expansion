@@ -25,6 +25,7 @@ public class PlantManager
         this.AddPlant(new CarrionTongue());
         this.AddPlant(new Lunaria());
         this.AddPlant(new Xadrezal());
+        this.AddPlant(new Insectivora());
     }
 
     private void AddPlant(BotanicalPlant plant)

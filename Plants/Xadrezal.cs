@@ -4,6 +4,7 @@ using BotanicalExpansion.Abilities;
 using BotanicalExpansion.Categories;
 using BotanicalExpansion.Data;
 using StardewValley;
+using BotanicalExpansion.Shops;
 
 /// <summary>Planta outonal que produz uma peça de xadrez aleatória a cada colheita.</summary>
 public sealed class Xadrezal : BotanicalPlant
@@ -85,7 +86,15 @@ public sealed class Xadrezal : BotanicalPlant
                 displayName: "Sementes de Xadrezal",
                 description: "Depois de perder uma aposta para Silas, Selene pediu ajuda à Bruxa. O resultado foi uma planta que produz peças de xadrez aleatórias. Cresce no outono em 8 dias e volta a produzir a cada 2 dias.",
                 price: 250,
-                spriteIndex: 0),
+                spriteIndex: 0,
+                 trade: new ShopTradeData(
+                    NightSeedShop.DefaultShopId,
+                    new TradeStepData("(O)709", 10),   //Madeira de lei
+                    new TradeStepData("(O)338", 5),   // quartzo refinado
+                    new TradeStepData("(O)335", 5),  // barra de ferro
+                    new TradeStepData("(O)769", 3))  // essencia nula
+
+                ),
             harvest: Pawn,
             growth: new GrowthData(
                 seasons: new[] { Season.Fall },

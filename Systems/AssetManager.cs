@@ -1,7 +1,12 @@
 namespace BotanicalExpansion.Systems;
 
+using BotanicalExpansion.Abilities;
 using BotanicalExpansion.BigCraftables;
 using BotanicalExpansion.Data;
+using BotanicalExpansion.Effects;
+using BotanicalExpansion.Furniture;
+using BotanicalExpansion.NPCs.Storyline;
+using BotanicalExpansion.Objects;
 using BotanicalExpansion.Plants;
 using BotanicalExpansion.Shops;
 using Microsoft.Xna.Framework;
@@ -10,11 +15,11 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley.GameData.BigCraftables;
 using StardewValley.GameData.Crops;
+using StardewValley.GameData.Furniture;
 using StardewValley.GameData.Objects;
 using StardewValley.GameData.Shops;
 using xTile.Layers;
 using xTile.Tiles;
-using BotanicalExpansion.Effects;
 
 public class AssetManager
 {
@@ -22,6 +27,8 @@ public class AssetManager
     private readonly IManifest manifest;
     private readonly PlantManager plantManager;
     private readonly BigCraftableManager bigCraftableManager;
+    private readonly ObjectManager objectManager;
+    private readonly FurnitureManager furnitureManager;
     private readonly ShopManager shopManager;
     private readonly IReadOnlyList<BotanicalEffect> effects;
 
@@ -30,6 +37,8 @@ public class AssetManager
         IManifest manifest,
         PlantManager plantManager,
         BigCraftableManager bigCraftableManager,
+        ObjectManager objectManager,
+        FurnitureManager furnitureManager,
         ShopManager shopManager,
         IReadOnlyList<BotanicalEffect> effects)
     {
@@ -37,6 +46,8 @@ public class AssetManager
         this.manifest = manifest;
         this.plantManager = plantManager;
         this.bigCraftableManager = bigCraftableManager;
+        this.objectManager = objectManager ?? throw new ArgumentNullException(nameof(objectManager));
+        this.furnitureManager = furnitureManager ?? throw new ArgumentNullException(nameof(furnitureManager));
         this.shopManager = shopManager;
         this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
 
@@ -69,6 +80,32 @@ public class AssetManager
                         IsLamp = item.IsLamp,
                         Texture = $"{modId}/{item.Id}_bigcraftable",
                         SpriteIndex = item.SpriteIndex
+                    };
+                }
+            });
+        }
+        // 1b. Registra móveis e decorativos nativos em Data/Furniture.
+        else if (e.NameWithoutLocale.IsEquivalentTo("Data/Furniture"))
+        {
+            e.Edit(asset =>
+            {
+                var furnitureData = asset.AsDictionary<string, FurnitureData>().Data;
+
+                foreach (BotanicalFurniture botanicalFurniture in this.furnitureManager.Furniture)
+                {
+                    FurnitureItemData item = botanicalFurniture.Item;
+                    string textureKey = item.TextureAssetSuffix ?? $"{item.Id}_furniture";
+
+                    furnitureData[item.Id] = new FurnitureData
+                    {
+                        Id = item.Id,
+                        Name = item.Id,
+                        DisplayName = item.DisplayName,
+                        Description = item.Description,
+                        Type = item.Type,
+                        Price = item.Price,
+                        Texture = $"{modId}/{textureKey}",
+                        Rotations = item.Rotations
                     };
                 }
             });
@@ -109,6 +146,24 @@ public class AssetManager
                             SpriteIndex = harvest.SpriteIndex
                         };
                     }
+                }
+
+                // 2b. Registra os objetos comuns definidos no catálogo próprio do mod.
+                foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
+                {
+                    ObjectItemData item = botanicalObject.Item;
+                    dados[item.Id] = new ObjectData
+                    {
+                        Name = item.Id,
+                        DisplayName = item.DisplayName,
+                        Description = item.Description,
+                        Type = item.Type,
+                        Category = item.Category,
+                        Edibility = item.Edibility,
+                        Price = item.Price,
+                        Texture = $"{modId}/{item.TextureName}",
+                        SpriteIndex = item.SpriteIndex
+                    };
                 }
             });
         }
@@ -151,6 +206,31 @@ public class AssetManager
                     receitas[botanicalBigCraftable.Id] =
                         $"{crafting.Ingredients}/Home/{botanicalBigCraftable.Id} {crafting.OutputCount}/{crafting.IsBigCraftable.ToString().ToLowerInvariant()}/{crafting.UnlockCondition}";
                 }
+
+                // Receitas de objetos comuns (não Big Craftables) são publicadas no mesmo asset,
+                // mas mantêm o indicador isBigCraftable=false.
+                foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
+                {
+                    if (botanicalObject.Crafting == null
+                        || string.IsNullOrWhiteSpace(botanicalObject.Crafting.Ingredients))
+                    {
+                        continue;
+                    }
+
+                    CraftingData crafting = botanicalObject.Crafting;
+                    receitas[botanicalObject.Id] =
+                        $"{crafting.Ingredients}/Home/{botanicalObject.Id} {crafting.OutputCount}/{crafting.IsBigCraftable.ToString().ToLowerInvariant()}/{crafting.UnlockCondition}";
+                }
+            });
+        }
+        // 4b. Registra missões nativas do mod em Data/Quests.
+        else if (e.NameWithoutLocale.IsEquivalentTo("Data/Quests"))
+        {
+            e.Edit(asset =>
+            {
+                var quests = asset.AsDictionary<string, string>().Data;
+                quests[EntomologicalFertilizerQuestManager.QuestId] =
+                    EntomologicalFertilizerQuestManager.QuestData;
             });
         }
         // 5. Adiciona sementes às lojas existentes E cria as lojas customizadas de escambo
@@ -175,7 +255,6 @@ public class AssetManager
                         Condition = BuildSeasonCondition(plant.Growth.Seasons)
                     });
                 }
-
 
                 // 5b. Lojas customizadas do mod (ex.: NightSeedShop)
                 foreach (BotanicalShop shop in this.shopManager.Shops)
@@ -241,9 +320,17 @@ public class AssetManager
                 }
             });
         }
-        // 7. Carrega os PNGs das plantas e Big Craftables por convenção de nome
+        // 7. Carrega os PNGs das plantas, animações, Big Craftables, Objetos e Furniture
         else
         {
+            if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{InsectivoraVisualController.DigestionSheetAssetSuffix}"))
+            {
+                e.LoadFromModFile<Texture2D>(
+                    $"assets/{InsectivoraVisualController.DigestionSheetAssetSuffix}.png",
+                    AssetLoadPriority.Medium);
+                return;
+            }
+
             foreach (BotanicalPlant plant in this.plantManager.Plants)
             {
                 if (!string.IsNullOrWhiteSpace(plant.Growth.MatureTextureName)
@@ -268,11 +355,33 @@ public class AssetManager
                 }
             }
 
+            foreach (BotanicalObject botanicalObject in this.objectManager.Objects)
+            {
+                if (e.NameWithoutLocale.IsEquivalentTo(
+                    $"{modId}/{botanicalObject.Item.TextureName}"))
+                {
+                    e.LoadFromModFile<Texture2D>(
+                        $"assets/{botanicalObject.Item.TextureName}.png",
+                        AssetLoadPriority.Medium);
+                    return;
+                }
+            }
+
             foreach (BotanicalBigCraftable bc in this.bigCraftableManager.BigCraftables)
             {
                 if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{bc.Id}_bigcraftable"))
                 {
                     e.LoadFromModFile<Texture2D>($"assets/{bc.Id}_bigcraftable.png", AssetLoadPriority.Medium);
+                    return;
+                }
+            }
+
+            foreach (BotanicalFurniture furniture in this.furnitureManager.Furniture)
+            {
+                string textureKey = furniture.Item.TextureAssetSuffix ?? $"{furniture.Id}_furniture";
+                if (e.NameWithoutLocale.IsEquivalentTo($"{modId}/{textureKey}"))
+                {
+                    e.LoadFromModFile<Texture2D>($"assets/{textureKey}.png", AssetLoadPriority.Medium);
                     return;
                 }
             }
@@ -320,8 +429,8 @@ public class AssetManager
     }
 
     private bool TryLoadEffectIcon(
-    AssetRequestedEventArgs e,
-    string modId)
+        AssetRequestedEventArgs e,
+        string modId)
     {
         foreach (BotanicalEffect effect in this.effects)
         {
